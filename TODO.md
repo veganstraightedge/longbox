@@ -16,7 +16,7 @@
 - `_longbox.yml` is written with only the keys it was read with, plus `version`, `created`, `updated` and `id` (and anything changed). Defaults such as `organize` and `filename_template` aren't written out, so a library keeps following the defaults until someone sets them
 - The FTS5 table is kept in step with `issues` by SQLite triggers in the index (the format lists the tables, not how they're kept in step)
 - The index's `format` column is the file's extension, lowercased, without the dot (`cbz`), not ComicInfo's `Format` element. `format:` in search matches it
-- `tags` in the index is always empty for now: comicinfo's `Issue` doesn't read a `<Tags>` element
+- `tags` in the index is the file name's `@Tags` (per the format's clarifications): a `@` at the start of a word, up to whitespace
 - File names are read with `FilenameCleaner#parse(clean(name))` and the library's rules, so a junk tag in `tags` doesn't end up in an issue's series
 - Hidden entries, `_longbox*` and `Scripts` are skipped at any depth of a content root, not just its top level
 - Rows of a content root no longer listed in `_longbox.yml` are left in the index
@@ -33,15 +33,15 @@
 - List, smart list, favorites, progress and pending files keep keys Longbox doesn't know, like `_longbox.yml`
 - In the Ruby API, List item indexes are 0-based; the CLI's are 1-based
 - Pending: one entry per issue and kind. Another edit of the same issue merges its changes into the entry; another move replaces its destination. After an entry is applied, later entries for the same issue are pointed at the changed file, so an edit then a move both apply
-- Pending moves conflict (kept) when the destination exists; a missing comic is a conflict too
+- Pending conflicts are kept and name their kind: `missing` (the issue can't be resolved, or its file is gone), `changed` (fingerprint differs) or `exists` (a move's destination)
 - ComicInfo.xml edits are made on the XML (Nokogiri), so elements comicinfo doesn't know survive; a new element is appended at the end, not in schema order
 - `.cb7` and `.cbt` are edited by extracting and archiving again (via comicbook); `.cbz` the same way, for one code path
 - The original of a converted comic goes to `~/.Trash` when it exists and is writable, else `_longbox/originals/`
-- Organizer: the series folder's year is the earliest year among indexed issues with the same series and volume (exactly as indexed). The file keeps its extension, lowercased. Folders it empties are removed, up to `Inbox/` and `Publishers/`. `/` and `:` in a publisher become `-`
+- Organizer: the series folder's year is the earliest year among indexed issues with the same series and volume (exactly as indexed). The file keeps its extension as written. A destination is taken when it exists, is indexed (even on an unplugged drive), or is planned for another issue in the same run. Folders it empties are removed, up to `Inbox/` and `Publishers/`. `/` and `:` in a publisher become `-`
 - Organizer refuses to run when `organize` is off. `longbox organize` scans first
 - Import converts `.cbr` to `.cbz` on the way in (RAR can't be written); `.pdf`, `.epub`, `.cb7` and `.cbt` come in as they are. With `--move`, a converted original goes to the Trash
 - `clean` cleans every comic in `Inbox/`, including in folders, and skips (doesn't overwrite) names that are taken or that several files would get, unlike `issues.rb`
-- Sync: the metadata root goes to the destination, and each other content root to `<destination>/<root id>/`; the copy's `_longbox.yml` lists those paths and keeps the library's id. Unreachable roots are skipped and reported. A file is copied when missing or when its size or modified time differ (modified times are preserved). A destination inside the library is refused
+- Sync: the metadata root goes to the destination, and each other content root to `<destination>/<root id>/`; the copy's `_longbox.yml` lists those paths and keeps the library's id. Unreachable roots are skipped and reported. A file is copied when missing or when its size or modified time (to the millisecond) differ, and modified times are copied. `last_synced` is stamped before copying, so the copy has it. A destination inside the library is refused
 - CLI: `config KEY VALUE` sets `organize`, `filename_template`, `name`, `inbox_root` and `publishers_root`, beyond the format's `config [KEY [add|remove VALUE…]]`. `config publisher_aliases add CANONICAL ALIAS` / `remove ALIAS` follow `config.rb`
 - CLI output: issue paths, prefixed with the root id when the library has several roots, and marked `(offline)` when the root is unreachable
 - Thor adds a `longbox tree` command of its own (it prints Thor's command tree), and `longbox help`
