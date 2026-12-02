@@ -48,4 +48,7 @@ require_relative 'longbox/yaml_file'
 
 module Longbox
   class Error < StandardError; end
+
+  # How Longbox names itself to the servers it asks: metadata sources and OPDS catalogs
+  USER_AGENT = "longbox/#{VERSION} (+https://github.com/veganstraightedge/longbox)".freeze
 end

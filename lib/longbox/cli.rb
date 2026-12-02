@@ -4,7 +4,6 @@ module Longbox
   # The `longbox` command.
   class CLI < Thor
     DEFAULT_LIBRARY = File.join(Dir.home, 'Movies', 'Longbox').freeze
-    USER_AGENT      = "longbox/#{VERSION} (+https://github.com/veganstraightedge/longbox)".freeze
 
     LIST_KEYS   = %w[exceptions publishers tags].freeze
     ALIASES_KEY = 'publisher_aliases'.freeze

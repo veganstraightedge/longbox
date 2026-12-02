@@ -21,7 +21,7 @@ RSpec.describe Longbox::Sources do
   end
 
   it 'refuses a kind it does not know' do
-    expect { sources.add name: 'Web', kind: 'opds', root: shop }.to raise_error Longbox::Error, /Unknown source kind: opds/
+    expect { sources.add name: 'Web', kind: 'ftp', root: shop }.to raise_error Longbox::Error, /Unknown source kind: ftp/
   end
 
   it 'searches every source' do

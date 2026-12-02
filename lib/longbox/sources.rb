@@ -1,26 +1,35 @@
 require 'comicbook_source'
+require 'comicbook_source/opds'
 require 'tmpdir'
+require 'uri'
 
 module Longbox
-  # The remote comic sources a library knows, in _longbox/sources.yml (no secrets), to search and
-  # download from into the Inbox. Only folders (comicbook_source's FolderSource) for now.
+  # The remote comic sources a library knows, in _longbox/sources.yml, to search and download from
+  # into the Inbox: folders (comicbook_source's FolderSource) and OPDS catalogs
+  # (comicbook_source-opds). No secrets are kept there: an OPDS catalog's username and password
+  # come from the credentials file, by the source's name.
   #
   #   sources:
   #   - name: Shop
   #     kind: folder
   #     root: /Volumes/Shop/Comics
+  #   - name: Friend's Longbox
+  #     kind: opds
+  #     url: https://comics.example/opds
   class Sources
     FILENAME = 'sources.yml'.freeze
     FOLDER   = 'folder'.freeze
+    OPDS     = 'opds'.freeze
 
     Source = Data.define :name, :kind, :location, :adapter
 
     # A search result: the source's name and its ComicBookSource::Item
     Found = Data.define :source, :item
 
-    def initialize library:
-      @library = library
-      @file    = YamlFile.new library.state_path(FILENAME)
+    def initialize library:, credentials: Credentials.new
+      @library     = library
+      @credentials = credentials
+      @file        = YamlFile.new library.state_path(FILENAME)
     end
 
     def all
@@ -31,12 +40,19 @@ module Longbox
       all.find { it.name.casecmp? name } || raise(Error, "No source named #{name}")
     end
 
-    def add name:, kind:, root:
-      raise Error, "Unknown source kind: #{kind}" unless kind == FOLDER
+    # A folder source with a root, or an OPDS source with a url
+    def add name:, kind:, root: nil, url: nil
       raise Error, "There's already a source named #{name}" if all.any? { it.name.casecmp? name }
 
+      entry = case kind
+              when FOLDER then { 'name' => name, 'kind' => kind, 'root' => root }
+              when OPDS   then { 'name' => name, 'kind' => kind, 'url' => web_url(url) }
+              else
+                raise Error, "Unknown source kind: #{kind}"
+              end
+
       data = file.read
-      data['sources'] = entries + [{ 'name' => name, 'kind' => kind, 'root' => root }]
+      data['sources'] = entries + [entry]
       file.write data
     end
 
@@ -45,6 +61,8 @@ module Longbox
       all.flat_map do |source|
         source.adapter.search(query).items.map { Found.new(source: source.name, item: it) }
       end
+    rescue ComicBookSource::Error => e
+      raise Error, e.message
     end
 
     # Downloads items by their ids into a temporary folder, then imports them (see Importer)
@@ -65,18 +83,45 @@ module Longbox
 
     private
 
-    attr_reader :library, :file
+    attr_reader :library, :credentials, :file
 
     def entries = file.read['sources'] || []
 
+    def web_url url
+      scheme = URI.parse(url.to_s).scheme
+      raise Error, "An OPDS source's URL is http or https: #{url}" unless %w[http https].include? scheme
+
+      url.to_s
+    rescue URI::InvalidURIError
+      raise Error, "An OPDS source's URL is http or https: #{url}"
+    end
+
     def source_from entry
-      kind = entry['kind']
-      raise Error, "Unknown source kind: #{kind}" unless kind == FOLDER
+      name = entry['name']
 
-      root = File.expand_path entry['root'].to_s, library.path
+      case entry['kind']
+      when FOLDER then folder_source name, entry['root']
+      when OPDS   then opds_source name, entry['url']
+      else
+        raise Error, "Unknown source kind: #{entry['kind']}"
+      end
+    end
 
-      Source.new adapter: ComicBookSource::FolderSource.new(root:, name: entry['name']), kind:, location: root,
-                 name: entry['name']
+    def folder_source name, root
+      location = File.expand_path root.to_s, library.path
+
+      Source.new adapter: ComicBookSource::FolderSource.new(root: location, name:), kind: FOLDER, location:, name:
+    end
+
+    def opds_source name, url
+      login   = credentials.source_login(name) || {}
+      adapter = ComicBookSource::OPDS.new catalog_url: url,
+                                          name:        name,
+                                          password:    login[:password],
+                                          user_agent:  USER_AGENT,
+                                          username:    login[:username]
+
+      Source.new adapter:, kind: OPDS, location: url, name:
     end
   end
 end

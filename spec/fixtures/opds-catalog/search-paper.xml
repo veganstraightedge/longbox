@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:opds="http://opds-spec.org/2010/catalog" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:opf="http://www.idpf.org/2007/opf" xmlns:pse="http://vaemendis.net/opds-pse/ns" xmlns:schema="http://schema.org/" xmlns:thr="http://purl.org/syndication/thread/1.0">
+  <id>urn:longbox:7c0e5a1e-1d2b-4c3d-8e4f-5a6b7c8d9e0f:/search?q=paper</id>
+  <title>Search: paper</title>
+  <link href="/opds/search?q=paper" rel="self" type="application/atom+xml;profile=opds-catalog;kind=acquisition"/>
+  <link href="/opds" rel="start" type="application/atom+xml;profile=opds-catalog;kind=navigation"/>
+  <link href="/opds/opensearch.xml" rel="search" type="application/opensearchdescription+xml"/>
+  <link href="/opds/search?q=paper" rel="first" type="application/atom+xml;profile=opds-catalog;kind=acquisition"/>
+  <link href="/opds/search?q=paper" rel="last" type="application/atom+xml;profile=opds-catalog;kind=acquisition"/>
+  <link href="/opds/search?q=paper" rel="http://opds-spec.org/facet" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="All" opds:facetGroup="Read" opds:activeFacet="true"/>
+  <link href="/opds/search?q=paper&amp;read=yes" rel="http://opds-spec.org/facet" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Read" opds:facetGroup="Read"/>
+  <link href="/opds/search?q=paper&amp;read=no" rel="http://opds-spec.org/facet" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Unread" opds:facetGroup="Read"/>
+  <opensearch:totalResults>1</opensearch:totalResults>
+  <opensearch:itemsPerPage>50</opensearch:itemsPerPage>
+  <opensearch:startIndex>1</opensearch:startIndex>
+  <entry>
+    <title>Paper Girls #1</title>
+    <id>urn:longbox:a7b6d8a2e48defcb2b8434e1d23ff0cd05c5627457eecbcfee5d4e651bb6cc57</id>
+    <updated>2026-12-02T14:15:22Z</updated>
+    <author>
+      <name>Brian K. Vaughan</name>
+    </author>
+    <dcterms:issued>2015</dcterms:issued>
+    <schema:Series schema:name="Paper Girls" schema:position="1"/>
+    <link href="/opds/issues/a7b6d8a2e48defcb2b8434e1d23ff0cd05c5627457eecbcfee5d4e651bb6cc57/file/Paper%20Girls%20001%20%282015%29.cbz" rel="http://opds-spec.org/acquisition/open-access" type="application/vnd.comicbook+zip" title="Paper Girls 001 (2015).cbz"/>
+    <link href="/opds/issues/a7b6d8a2e48defcb2b8434e1d23ff0cd05c5627457eecbcfee5d4e651bb6cc57/pages/{pageNumber}?width={maxWidth}" rel="http://vaemendis.net/opds-pse/stream" type="image/jpeg" pse:count="2"/>
+    <link href="/opds/issues/a7b6d8a2e48defcb2b8434e1d23ff0cd05c5627457eecbcfee5d4e651bb6cc57/cover" rel="http://opds-spec.org/image" type="image/jpeg"/>
+    <link href="/opds/issues/a7b6d8a2e48defcb2b8434e1d23ff0cd05c5627457eecbcfee5d4e651bb6cc57/cover" rel="http://opds-spec.org/image/thumbnail" type="image/jpeg"/>
+  </entry>
+</feed>

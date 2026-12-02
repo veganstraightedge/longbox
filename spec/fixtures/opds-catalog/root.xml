@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:opds="http://opds-spec.org/2010/catalog" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:opf="http://www.idpf.org/2007/opf" xmlns:pse="http://vaemendis.net/opds-pse/ns" xmlns:schema="http://schema.org/" xmlns:thr="http://purl.org/syndication/thread/1.0">
+  <id>urn:longbox:7c0e5a1e-1d2b-4c3d-8e4f-5a6b7c8d9e0f:</id>
+  <title>d20261202-79327-bmupfl</title>
+  <link href="/opds" rel="self" type="application/atom+xml;profile=opds-catalog;kind=navigation"/>
+  <link href="/opds/opensearch.xml" rel="search" type="application/opensearchdescription+xml"/>
+  <entry>
+    <title>Publishers</title>
+    <id>/opds/publishers</id>
+    <link href="/opds/publishers" rel="subsection" type="application/atom+xml;profile=opds-catalog;kind=navigation" title="Publishers"/>
+  </entry>
+  <entry>
+    <title>Series</title>
+    <id>/opds/series</id>
+    <link href="/opds/series" rel="subsection" type="application/atom+xml;profile=opds-catalog;kind=navigation" title="Series"/>
+  </entry>
+  <entry>
+    <title>Lists</title>
+    <id>/opds/lists</id>
+    <link href="/opds/lists" rel="subsection" type="application/atom+xml;profile=opds-catalog;kind=navigation" title="Lists"/>
+  </entry>
+  <entry>
+    <title>Recently Added</title>
+    <id>/opds/recent</id>
+    <link href="/opds/recent" rel="subsection" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Recently Added"/>
+  </entry>
+  <entry>
+    <title>Search</title>
+    <id>/opds/search</id>
+    <link href="/opds/search" rel="subsection" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Search"/>
+  </entry>
+</feed>
