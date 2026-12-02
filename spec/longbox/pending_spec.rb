@@ -93,7 +93,7 @@ RSpec.describe Longbox::Pending do
 
       results = pending.apply
 
-      expect(results.map(&:status)).to eq [:conflict]
+      expect(results.map { [it.status, it.conflict] }).to eq [%i[conflict changed]]
       expect(results.first.message).to include('changed since')
       expect(pending.entries.size).to eq 1
     end
@@ -103,7 +103,7 @@ RSpec.describe Longbox::Pending do
       File.write File.join(folder, 'drive', destination.path), 'here already'
       pending.queue_move paper_girls, destination: destination
 
-      expect(pending.apply.map(&:status)).to eq [:conflict]
+      expect(pending.apply.map { [it.status, it.conflict] }).to eq [%i[conflict exists]]
     end
   end
 
@@ -138,7 +138,7 @@ RSpec.describe Longbox::Pending do
       File.delete File.join(folder, 'drive', saga.path)
       Longbox::Scanner.new(library:).scan
 
-      expect(pending.apply.map(&:status)).to eq [:conflict]
+      expect(pending.apply.map { [it.status, it.conflict] }).to eq [%i[conflict missing]]
     end
   end
 end

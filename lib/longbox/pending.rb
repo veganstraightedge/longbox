@@ -12,8 +12,13 @@ module Longbox
   class Pending
     FOLDER = 'pending'.freeze
 
-    # status is :applied, :conflict or :waiting.
-    Result = Data.define :entry, :status, :message
+    # status is :applied, :conflict or :waiting. A conflict says why: :missing (the issue can't
+    # be found), :changed (its file changed since it was queued) or :exists (a move's destination).
+    Result = Data.define :entry, :status, :message, :conflict do
+      def initialize entry:, status:, message:, conflict: nil
+        super
+      end
+    end
 
     def initialize library:
       @library = library
@@ -75,13 +80,13 @@ module Longbox
 
     def apply_entry entry
       issue = Resolver.new(index).issue entry.reference
-      return Result.new(entry:, status: :conflict, message: 'The comic is missing') if issue.nil?
+      return Result.new(entry:, status: :conflict, conflict: :missing, message: 'The comic is missing') if issue.nil?
 
       root = library.content_root issue.root
       return waiting(entry, root) unless root.reachable?
 
       file = root.absolute issue.path
-      return Result.new(entry:, status: :conflict, message: "#{file} is missing") unless File.exist? file
+      return Result.new(entry:, status: :conflict, conflict: :missing, message: "#{file} is missing") unless File.exist? file
       return changed(entry, file) if entry.reference.fingerprint && Fingerprint.new(file).to_s != entry.reference.fingerprint
 
       if entry.move?
@@ -97,7 +102,10 @@ module Longbox
 
       source = library.content_root(issue.root).absolute issue.path
       target = destination_root.absolute entry.destination.path
-      return Result.new(entry:, status: :conflict, message: "#{target} already exists") if File.exist? target
+      if File.exist? target
+        return Result.new(entry:, status: :conflict, conflict: :exists,
+                          message: "#{target} already exists")
+      end
 
       FileUtils.mkdir_p File.dirname(target)
       FileUtils.mv source, target
@@ -137,7 +145,7 @@ module Longbox
     end
 
     def changed entry, file
-      Result.new(entry:, status: :conflict, message: "#{file} changed since this was queued")
+      Result.new(entry:, status: :conflict, conflict: :changed, message: "#{file} changed since this was queued")
     end
   end
 end

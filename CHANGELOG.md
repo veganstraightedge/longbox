@@ -59,6 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A search word is a field term only when the text before its first colon is ASCII letters, so `12:30` is searched as text
 - Field searches are `LIKE` substring matches, with `%` and `_` in the value matched literally
 - An issue's `tags` are its file name's `@Tags`, such as `@Adult`, space-separated, so `tag:adult` finds them
+- A pending conflict says why: `missing`, `changed` or `exists` (`Longbox::Pending::Result#conflict`)
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`)
 
 ## [0.1.0] - 2026-01-14

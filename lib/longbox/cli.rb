@@ -130,7 +130,7 @@ module Longbox
 
       case action
       when nil     then entries.each { puts "#{it.created} #{it.kind} #{it.reference.path}#{pending_detail it}" }
-      when 'apply' then queue.apply.each { puts "#{it.entry.reference.path}: #{it.status}: #{it.message}" }
+      when 'apply' then queue.apply.each { puts pending_result(it) }
       else
         raise Thor::Error, "Unknown pending action: #{action}"
       end
@@ -347,6 +347,12 @@ module Longbox
       sources.download(name, item_ids).each do |result|
         puts "#{File.basename result.source} → #{result.path || '-'}#{note result.status}"
       end
+    end
+
+    def pending_result result
+      status = [result.status, result.conflict].compact.join ' '
+
+      "#{result.entry.reference.path}: #{status}: #{result.message}"
     end
 
     def pending_detail entry
