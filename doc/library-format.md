@@ -224,7 +224,12 @@ Text fields match case-insensitively as substrings; `year number volume` match e
 - Search: an unknown field is an error; a bare word is an FTS prefix match; `number:` is an exact text match; missing values sort first.
 - `_longbox.yml` writes the loaded keys plus `version`, `created`, `updated`, `id`; defaults are not written out.
 - Sync: the metadata root's content goes to `<destination>/`; other content roots go to `<destination>/<root id>/`. The copy keeps the library id.
-- Pending: one entry per issue and kind (a second edit merges, a second move replaces the destination). An existing destination is a conflict. Applied oldest first, ties by id. An issue that can't be found is a `missing` conflict.
+- Pending: one entry per issue and kind (a second edit merges, a second move replaces the destination). An existing destination is a conflict. Applied oldest first, ties by id. An issue that can't be found is a `missing` conflict. `pending apply --force ID` skips only the "changed since queued" check; a taken destination is never overwritten and a missing issue can't be forced.
+- Exact match: `field:=value` or `field:="quoted value"` matches the whole value ignoring ASCII case; `field:=""` finds issues with no value; `artist:=` matches any of its four columns; for `year`/`volume`/`number` it's the same as `field:`; `read:=`/`missing:=` read as `read:`/`missing:`.
+- Index column `added REAL` (after `mtime`): the time the file was first seen, kept across changes, moves, renames and Longbox edits. An older index gets it on open, filled from `mtime`. Recently Added sorts by `added` (newest first), then path.
+- Duplicates by fingerprint (serving, resolving a file): the first copy by root and path whose file is reachable, else the first.
+- Every finished scan removes cover thumbnails of files gone from reachable roots (even with `--no-covers`); covers of issues on unreachable roots are kept. A cancelled scan removes nothing.
+- Scans commit in batches of 200 files.
 - Search terms: a word is a field term only when the text before its first colon is ASCII letters (`12:30` is plain text). Each bare word is its own FTS prefix term (all must match). Field text matches use `LIKE` substrings with `%`/`_` escaped. `read:` takes only `yes|no`, `missing:` only `metadata`; anything else is an error.
 - Series from a series folder is used as written (`Sandman, The`), minus trailing ` (yyyy)` and ` v##`.
 - `issues.tags` holds the file name's `@Tags` (e.g. `@Adult`), space-separated.
