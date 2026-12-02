@@ -53,6 +53,14 @@ RSpec.describe Longbox::Progress do
     expect(progress.entry(saga_one).read).to be false
   end
 
+  it 'lists the issues in progress: past page 1, not read, most recently read first' do
+    progress.record paper_girls, page: 2, pages: 5
+    sleep 1.1 # progress times are to the second
+    progress.record saga_ten, page: 3, pages: 4
+
+    expect(progress.in_progress.map(&:path)).to eq [saga_ten.path, paper_girls.path]
+  end
+
   it 'lists the references of read issues' do
     expect(progress.read_references.map(&:path)).to eq ['Publishers/Image/Saga v01 (2012)/Saga v01 001 (2012).cbz']
   end

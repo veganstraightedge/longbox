@@ -30,15 +30,25 @@ module Longbox
       update(issue) { it['read'] = read }
     end
 
-    def read_references
-      Dir.glob(File.join(folder, '*.yml')).flat_map do |path|
-        raw_entries = YamlFile.new(path).read['issues'] || []
+    # The indexed issues being read: past page 1 and not read, most recently read first
+    def in_progress
+      resolver = Resolver.new(library.index, library:)
+      reading  = raw_entries.select { it['read'] != true && it['page'].to_i > 1 }
+      ordered  = reading.sort_by { Timestamp.new(it['updated']).to_s }.reverse # ISO 8601 sorts as text
 
-        raw_entries.select { it['read'] == true }.map { Reference.from_yaml it['ref'] || {} }
-      end
+      ordered.filter_map { resolver.issue Reference.from_yaml(it['ref'] || {}) }.uniq
+    end
+
+    def read_references
+      raw_entries.select { it['read'] == true }.map { Reference.from_yaml it['ref'] || {} }
     end
 
     private
+
+    # Every entry of every series' progress file
+    def raw_entries
+      Dir.glob(File.join(folder, '*.yml')).flat_map { YamlFile.new(it).read['issues'] || [] }
+    end
 
     attr_reader :library
 

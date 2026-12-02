@@ -87,6 +87,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every scan removes the saved covers of files gone from reachable roots, even with `--no-covers`; covers of issues on unreachable roots are kept
 - Scans commit to the index in batches of 200 files
 - `longbox pending` shows each change's id, and `longbox pending apply --force ID` (`Pending#apply(force:)`) applies a change even though its file changed since it was queued; a taken destination is still never overwritten, and a missing issue can't be forced
+- `Longbox::Progress#in_progress`: the issues being read, past page 1 and not read, most recently read first
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`). In memory only: `sync_destination` is never removed, since `sync.rb` still reads it
 
 ## [0.1.0] - 2026-01-14
