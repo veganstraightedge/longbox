@@ -32,6 +32,7 @@ require_relative 'longbox/search'
 require_relative 'longbox/slug'
 require_relative 'longbox/smart_list'
 require_relative 'longbox/smart_lists'
+require_relative 'longbox/sync'
 require_relative 'longbox/timestamp'
 require_relative 'longbox/yaml_file'
 
