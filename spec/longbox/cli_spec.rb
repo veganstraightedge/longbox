@@ -129,6 +129,27 @@ RSpec.describe Longbox::CLI do
     expect(File.exist?(File.join(destination, '_longbox.yml'))).to be true
   end
 
+  describe 'sources' do
+    before { Longbox::Sources.new(library: Longbox::Library.new(path: library_path)).add name: 'Shop', kind: 'folder', root: shop }
+
+    let(:shop) { fixture_path 'sources/shop' }
+
+    it 'lists them' do
+      expect(run('sources', 'list')).to eq "Shop (folder): #{shop}\n"
+    end
+
+    it 'searches them' do
+      expect(run('sources', 'search', 'paper', 'girls')).to eq "Shop: Paper Girls 001 (2015).cbz\n"
+    end
+
+    it 'downloads from one' do
+      FileUtils.rm_rf File.join(library_path, 'Publishers/Image')
+
+      expect(run('sources', 'download', 'Shop', 'Image/Saga/Saga v01 002 (2012).cbz'))
+        .to include 'Publishers/Image/Saga v01 (2012)/Saga v01 002 (2012).cbz'
+    end
+  end
+
   describe 'config' do
     it 'prints a setting' do
       expect(run('config', 'publishers')).to eq "Dark Horse\nImage\n"

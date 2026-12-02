@@ -135,6 +135,21 @@ module Longbox
       end
     end
 
+    desc 'sources [list | search QUERY… | download SOURCE ITEM_ID…]', 'Comic sources in _longbox/sources.yml'
+    def sources action = 'list', *arguments
+      sources = Sources.new(library:)
+
+      case action
+      when 'download' then download_from_source sources, arguments
+      when 'list'     then sources.all.each { puts "#{it.name} (#{it.kind}): #{it.location}" }
+      when 'search'   then sources.search(arguments.join(' ')).each { puts "#{it.source}: #{it.item.id}" }
+      else
+        raise Thor::Error, "Unknown sources action: #{action}"
+      end
+    rescue Error => e
+      raise Thor::Error, e.message
+    end
+
     desc 'sync DESTINATION', 'Back the whole library up to another folder (adds and updates, never deletes)'
     def sync destination
       result = Sync.new(library:).sync(destination)
@@ -245,6 +260,15 @@ module Longbox
       when :queued      then ' (queued until its drive is back)'
       when :unreachable then ' (skipped: its drive is unplugged)'
       else ''
+      end
+    end
+
+    def download_from_source sources, arguments
+      name, *item_ids = arguments
+      raise Thor::Error, 'Usage: longbox sources download SOURCE ITEM_ID…' if name.nil? || item_ids.empty?
+
+      sources.download(name, item_ids).each do |result|
+        puts "#{File.basename result.source} → #{result.path || '-'}#{note result.status}"
       end
     end
 
