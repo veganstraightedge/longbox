@@ -44,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An applied pending edit then organizes the issue for its new details
 - `Longbox::InboxCleaner#clean`: cleans the names of the comics in `Inbox/` with comicinfo's `FilenameCleaner` and the library's rules, skipping names that are taken or that several files would get; `dry_run:` only plans the renames
 - `Longbox::Importer#import`: copies (or with `move:`, moves) comic files into `Inbox/`, converting a `.cbr` to `.cbz` (`Longbox::CbzConverter`), then scans and, when the library is kept organized, organizes them. Skips names taken in the Inbox, missing files and files that aren't comics
+- `Longbox::Doctor#report`: duplicates (same fingerprint and size), issues without `ComicInfo.xml`, files that aren't `.cbz`, archives that can't be read, and groups in Inbox file names to suggest for `tags`, as `tags.rb` did
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`)
 
 ## [0.1.0] - 2026-01-14
