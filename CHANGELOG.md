@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Longbox::MetadataIds`: the Metron, Comic Vine and GCD issue ids in an issue's web links
 - `Longbox::Slug`: a name made safe for a file name, numbered when it's taken
 - `Longbox::FilenameDetails`: the series, volume, number, year and `[Publisher]` a file name gives
+- `Longbox::Issue`: a comic file and its details, as the index keeps them
+- `Longbox::IssueFile#issue`: reads a comic file's details from its `ComicInfo.xml`, filling blanks from its file name (series, volume, number, year) and folders (`Publishers/<Publisher>/<Series folder>/`), with its size, modified time, fingerprint, format and metadata ids
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`)
 
 ## [0.1.0] - 2026-01-14
