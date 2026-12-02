@@ -1,0 +1,231 @@
+# Longbox library format
+
+The one spec that the `longbox` gem (Ruby) and `LongboxKit` (Swift) both implement, so either can open a library the other wrote. Plan and rationale: `PLAN_LONGBOX.md`.
+
+Everything here is plain files. Comic files and their `ComicInfo.xml` are the truth; `_longbox.yml` and `_longbox/` hold Longbox's own state; the index is derived and can always be rebuilt.
+
+## Library
+
+A library has one **metadata root** (a folder holding `_longbox.yml` and `_longbox/`) and one or more **content roots** (folders holding comic files). In the simple case the metadata root is also the only content root.
+
+```
+<metadata root>/
+  _longbox.yml
+  _longbox/
+    lists/<slug>.yml
+    smart-lists/<slug>.yml
+    favorites.yml
+    progress/<series-slug>.yml
+    pending/<uuid>.yml
+<content root>/
+  _longbox-content.yml          # marker (only written when the content root isn't the metadata root)
+  _longbox-backup/              # copy of _longbox.yml and _longbox/ (same condition)
+  Inbox/                        # unsorted comics
+  Publishers/<Publisher>/<Series folder>/<file>
+```
+
+Any other folder in a content root is scanned too. Hidden files and folders (leading `.`), `_longbox*` and `Scripts/` are skipped.
+
+### Comic files
+
+Extensions, case-insensitive: `cbz cbr cb7 cbt cba pdf epub`. Read with comicbook / ComicBook.swift. Writes (ComicInfo.xml changes) go to `.cbz`, `.cb7`, `.cbt` only; any other format is converted to `.cbz` first, and the original moves to the Trash (fallback: `_longbox/originals/`).
+
+## `_longbox.yml`
+
+YAML mapping. Unknown keys are preserved on write. `updated` is restamped on every write. Times are ISO 8601 UTC strings (`'2026-12-02T01:00:35Z'`).
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `version` | integer | `1` | Bumped only with a migration |
+| `created`, `updated` | time | now | Existing (from `init.rb`) |
+| `id` | string (UUID, lowercase) | generated on first write | Library identity |
+| `name` | string | metadata root folder name | |
+| `organize` | boolean | `true` | Keep the library organized |
+| `filename_template` | string | `'{series:sort} v{volume:2} {number:3} ({year})'` | comicinfo `FilenameTemplate` syntax |
+| `content_roots` | list of `{id, path}` | `[{id: main, path: .}]` | `path` is absolute or relative to the metadata root |
+| `inbox_root` | content root id | first content root | Where `Inbox/` lives |
+| `publishers_root` | content root id | `inbox_root` | Where `Publishers/` lives |
+| `publishers` | list of strings | `[]` | Existing: known publishers |
+| `publisher_aliases` | map: canonical → list of aliases | `{}` | Existing |
+| `tags` | list of strings | `[]` | Existing: junk to strip from filenames |
+| `exceptions` | list of strings | `[]` | Existing: `tags` entries never to strip |
+| `last_synced` | time | | Existing |
+| `sync_destination` | path | | Existing, legacy. See migration |
+
+**Migration on load** (in memory; written on the next save): when `content_roots` is missing and `sync_destination` is set, content roots are `[{id: main, path: .}, {id: archive, path: <sync_destination>}]`, `inbox_root: main`, `publishers_root: archive`, and `sync_destination` is removed.
+
+## Content root marker: `_longbox-content.yml`
+
+```yaml
+library_id: 7c0e…
+root_id: archive
+created: '2026-12-02T09:00:00Z'
+```
+
+When a content root other than the metadata root is reachable during a scan, Longbox writes the marker if missing and refreshes `_longbox-backup/` (a copy of `_longbox.yml` and `_longbox/`).
+
+## Issue references
+
+Lists, favorites, progress and pending entries point at an issue with a **reference**: a mapping with any of these keys (omit empty ones):
+
+| Key | Meaning |
+|---|---|
+| `root` | content root id |
+| `path` | path relative to that content root, `/`-separated |
+| `size` | file size in bytes |
+| `fingerprint` | see below |
+| `metron` | Metron issue slug or id, from the issue's Web URL |
+| `comic_vine` | Comic Vine issue id (the number after `4000-`) |
+| `gcd` | Grand Comics Database issue id |
+
+**Resolving**, best match first: any metadata id equal → `fingerprint` and `size` equal → `root` + `path` equal. No match = missing (kept, shown as missing).
+
+**Fingerprint**: lowercase hex SHA-256 of the file's first 65,536 bytes followed by its last 65,536 bytes; for a file of 131,072 bytes or fewer, of the whole file.
+
+**Metadata ids** come from the issue's `Web` field(s):
+- `metron.cloud/issue/<slug>/` → `metron: <slug>`
+- `comicvine.gamespot.com/…/4000-<id>/` → `comic_vine: <id>`
+- `comics.org/issue/<id>/` → `gcd: <id>`
+
+## `_longbox/lists/<slug>.yml` (Lists)
+
+```yaml
+name: Summer Reading
+created: '…'
+updated: '…'
+items:
+  - {root: archive, path: Publishers/Image/Saga v01 (2012)/Saga v01 001 (2012).cbz, size: 123, fingerprint: ab…}
+```
+
+Order matters. The same issue may appear more than once.
+
+## `_longbox/smart-lists/<slug>.yml`
+
+```yaml
+name: Unread Image
+query: 'publisher:Image read:no'
+created: '…'
+updated: '…'
+```
+
+## `_longbox/favorites.yml`
+
+```yaml
+items: [<reference>, …]
+```
+
+## `_longbox/progress/<series-slug>.yml`
+
+```yaml
+issues:
+  - {ref: <reference>, page: 12, pages: 24, read: false, updated: '…'}
+```
+
+`page` is 1-based, last page viewed. `read` becomes true on reaching the last page or when marked.
+
+## `_longbox/pending/<uuid>.yml`
+
+Edits and moves queued while a content root is unreachable.
+
+```yaml
+created: '…'
+ref: <reference>
+kind: edit            # edit | move
+changes:              # edit: ComicInfo.xml element names → new values ("" clears)
+  Series: Saga
+  Number: '1'
+destination: {root: archive, path: Publishers/…}   # move
+```
+
+Applied in `created` order when the root is reachable. If the file's fingerprint no longer matches `ref`, the entry is a conflict: it's kept and reported, never applied.
+
+## Slugs
+
+Used for list and progress file names. Unicode NFKD → drop combining marks → lowercase → every run of characters outside `a-z0-9` becomes `-` → trim `-`. Empty → `untitled`. A clash gets `-2`, `-3`, ….
+
+## Issue details
+
+For each comic file, in order of preference:
+
+| Field | From |
+|---|---|
+| everything ComicInfo has | `ComicInfo.xml` inside the archive |
+| series, volume, number, year | comicinfo filename parsing of the file name |
+| series | the series folder (`Publishers/<P>/<Series folder>/`), with its trailing ` (yyyy)` and ` v##` removed |
+| publisher | the publisher folder, then a `[Publisher]` in the file name |
+
+`metadata_source` records `comicinfo` or `filename`.
+
+## Organizing
+
+When `organize` is true, `longbox organize` (and import/edit in the app) puts each issue at:
+
+```
+<publishers_root>/Publishers/<Publisher>/<Series folder>/<file name>.<ext>
+```
+
+- **file name**: `filename_template` filled from the issue. An issue with no series isn't moved.
+- **Series folder**: the file name with the issue number token removed: `{series:sort} v{volume:2} ({year of the first issue in that series and volume})`, empty decoration dropped.
+- **Publisher**: the issue's publisher, canonicalized through `publisher_aliases`; an issue with no publisher stays in `Inbox/` (grouped into its series folder there).
+- A destination that already exists is skipped and reported, never overwritten.
+- Moves into an unreachable root are queued as `pending` `move` entries.
+- `--dry-run` prints the moves without making them.
+
+## Index (derived)
+
+SQLite 3 with FTS5. Location:
+- CLIs: `$XDG_DATA_HOME/longbox/<library id>/index.sqlite3` (default `~/.local/share/longbox/…`)
+- App: `Application Support/<bundle id>/<library id>/index.sqlite3`
+
+Covers: `covers/<fingerprint>.jpg` beside the index, longest side 600 px.
+
+```sql
+CREATE TABLE roots (id TEXT PRIMARY KEY, path TEXT NOT NULL, last_scanned TEXT);
+CREATE TABLE issues (
+  id INTEGER PRIMARY KEY,
+  root TEXT NOT NULL, path TEXT NOT NULL,
+  size INTEGER NOT NULL, mtime REAL NOT NULL, fingerprint TEXT NOT NULL, format TEXT NOT NULL,
+  metadata_source TEXT NOT NULL,
+  series TEXT, number TEXT, volume INTEGER, year INTEGER, month INTEGER, title TEXT,
+  publisher TEXT, imprint TEXT, writer TEXT, penciller TEXT, inker TEXT, colorist TEXT, letterer TEXT,
+  cover_artist TEXT, editor TEXT, summary TEXT, genre TEXT, tags TEXT, characters TEXT, teams TEXT,
+  story_arc TEXT, web TEXT, page_count INTEGER, manga TEXT, age_rating TEXT,
+  metron TEXT, comic_vine TEXT, gcd TEXT,
+  UNIQUE (root, path)
+);
+CREATE VIRTUAL TABLE issues_fts USING fts5(
+  series, title, publisher, writer, penciller, inker, colorist, cover_artist, summary,
+  characters, teams, story_arc, genre, tags, path,
+  content='issues', content_rowid='id'
+);
+```
+
+A scan updates only files whose `size` or `mtime` changed, removes rows for files gone from **reachable** roots, and never touches rows of unreachable roots (that's what makes offline browsing work).
+
+## Search query syntax
+
+Space-separated terms, all must match. `field:value` or `field:"quoted value"`; a bare term is full-text over every FTS column.
+
+Fields: `series title publisher imprint writer artist` (penciller, inker, colorist, cover artist) `character team arc genre tag year number volume format path` and `read:yes|no` (from progress), `missing:metadata` (`metadata_source = filename`).
+
+Text fields match case-insensitively as substrings; `year number volume` match exactly. Results sort by publisher, series, volume, number (natural order), path.
+
+## CLI (both `longbox` executables)
+
+```
+longbox init [PATH]
+longbox scan
+longbox search QUERY…
+longbox publishers | series | issues [QUERY…]
+longbox lists [new NAME | show NAME | add NAME FILE… | remove NAME INDEX | move NAME FROM TO | delete NAME]
+longbox organize [--dry-run]
+longbox import FILE… [--move]
+longbox clean [--dry-run]              # issues.rb filename cleaning in Inbox/
+longbox doctor
+longbox pending [apply]
+longbox sync DESTINATION
+longbox config [KEY [add|remove VALUE…]]
+longbox version
+```
+
+Global option `--library PATH` (default: the current directory if it holds `_longbox.yml`, else `$LONGBOX_LIBRARY`, else `~/Movies/Longbox`).
