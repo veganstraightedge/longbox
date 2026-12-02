@@ -12,6 +12,44 @@ It builds on [comicinfo](https://github.com/veganstraightedge/comicinfo) for `Co
 gem 'longbox'
 ```
 
+## Usage
+
+```sh
+longbox init ~/Movies/Longbox
+longbox scan
+longbox search publisher:Image writer:"Kelly Sue" read:no
+longbox publishers | series | issues [QUERY…]
+longbox lists [new NAME | show NAME | add NAME FILE… | remove NAME INDEX | move NAME FROM TO | delete NAME]
+longbox organize [--dry-run]
+longbox import FILE… [--move]
+longbox clean [--dry-run]
+longbox doctor
+longbox pending [apply]
+longbox sync /Volumes/Backup/Longbox
+longbox config [KEY [add|remove VALUE…]]
+longbox version
+```
+
+Every command takes `--library PATH`. Without it, the library is the current folder when it holds `_longbox.yml`, else `$LONGBOX_LIBRARY`, else `~/Movies/Longbox`.
+
+The index lives in `$XDG_DATA_HOME/longbox/<library id>/index.sqlite3` (by default under `~/.local/share`). It's derived from the files, so deleting it only costs a rescan, and it keeps the issues of a content root whose drive is unplugged, so they can still be searched.
+
+From Ruby:
+
+```ruby
+require 'longbox'
+
+library = Longbox::Library.new path: '~/Movies/Longbox'
+Longbox::Scanner.new(library:).scan
+
+issues = Longbox::Search.new(library:).issues 'series:saga year:2012'
+list   = Longbox::ReadingLists.new(library:).create 'Summer Reading'
+list.add issues.first.reference
+list.save
+
+Longbox::Organizer.new(library:).organize dry_run: true
+```
+
 ## Development
 
 ```sh
