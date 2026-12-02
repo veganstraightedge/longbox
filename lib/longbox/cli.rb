@@ -204,6 +204,20 @@ module Longbox
       raise Thor::Error, e.message
     end
 
+    desc 'serve', 'Serve the library as OPDS 1.2 (/opds) and 2.0 (/opds/v2), with Page Streaming'
+    method_option :bind, type: :string, desc: 'The address to listen on (default 127.0.0.1; 0.0.0.0 for the LAN)'
+    method_option :port, type: :numeric, desc: 'The port to listen on (default 8080)'
+    method_option :user, type: :string, desc: 'Ask for HTTP Basic auth with this user (or LONGBOX_USER)'
+    method_option :password, type: :string, desc: 'and this password (or LONGBOX_PASSWORD)'
+    def serve
+      service = OPDSService.new library:, bind: options[:bind], port: options[:port], user: options[:user],
+                                password: options[:password]
+
+      Scanner.new(library:).scan
+      puts "Serving #{library.name} at #{service.url}#{' (HTTP Basic auth)' if service.auth?}"
+      service.run
+    end
+
     desc 'sync DESTINATION', 'Back the whole library up to another folder (adds and updates, never deletes)'
     def sync destination
       result = Sync.new(library:).sync(destination)
