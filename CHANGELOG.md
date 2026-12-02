@@ -49,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `exe/longbox` (`Longbox::CLI`, on Thor): `init`, `scan`, `search`, `issues`, `publishers`, `series`, `lists` (`new`, `show`, `add`, `remove`, `move`, `delete`), `organize [--dry-run]`, `import [--move]`, `clean [--dry-run]`, `doctor`, `pending [apply]`, `sync`, `config` and `version`, with `--library PATH` (default: the current folder when it's a library, then `$LONGBOX_LIBRARY`, then `~/Movies/Longbox`)
 - `Longbox::PublisherLearner`: the publisher of an issue with none, from a publisher folder already holding its series folder, or a publisher or alias named in its file name, as `auto_publishers.rb` did
 - The organizer moves an issue with no publisher to the publisher `PublisherLearner` finds, instead of leaving it in the Inbox
+- `longbox doctor` works from the index alone; `--deep` (`Doctor#report(deep: true)`) also opens every reachable archive to find unreadable ones
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`)
 
 ## [0.1.0] - 2026-01-14

@@ -23,10 +23,18 @@ RSpec.describe Longbox::Doctor do
     expect(report.not_cbz.map(&:file_name)).to eq ['with_comicinfo.cbt']
   end
 
-  it 'finds archives it cannot read' do
+  it 'finds archives it cannot read when it looks deep' do
+    File.write File.join(library.path, 'Inbox/Broken 001 (2020).cbz'), 'not a zip file'
+    Longbox::Scanner.new(library:).scan
+    deep_report = described_class.new(library:).report deep: true
+
+    expect(deep_report.unreadable.map(&:file_name)).to eq ['Broken 001 (2020).cbz']
+  end
+
+  it 'opens no archives unless it looks deep' do
     File.write File.join(library.path, 'Inbox/Broken 001 (2020).cbz'), 'not a zip file'
 
-    expect(report.unreadable.map(&:file_name)).to eq ['Broken 001 (2020).cbz']
+    expect(report.unreadable).to be_nil
   end
 
   it 'suggests tags to clean from Inbox file names' do

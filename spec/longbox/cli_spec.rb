@@ -113,6 +113,8 @@ RSpec.describe Longbox::CLI do
 
   it 'checks the library' do
     expect(scanned('doctor')).to include 'Duplicates', 'Missing ComicInfo.xml', 'Suggested tags'
+    expect(run('doctor')).not_to include 'Unreadable'
+    expect(run('doctor', '--deep')).to include 'Unreadable (0)'
   end
 
   it 'lists and applies pending entries' do

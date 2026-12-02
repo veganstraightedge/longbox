@@ -16,14 +16,16 @@ module Longbox
       @library = library
     end
 
-    def report
+    # Everything but `unreadable` comes from the index. With `deep`, every reachable archive is
+    # opened to find the unreadable ones; without, `unreadable` is nil (not checked).
+    def report deep: false
       issues = library.index.issues
 
       Report.new(
         duplicates:       duplicates(issues),
         missing_metadata: issues.select { it.metadata_source == IssueFile::FILENAME },
         not_cbz:          issues.reject { it.format == 'cbz' },
-        unreadable:       issues.reject { readable? it },
+        unreadable:       deep ? issues.reject { readable? it } : nil,
         suggested_tags:   suggested_tags(issues)
       )
     end

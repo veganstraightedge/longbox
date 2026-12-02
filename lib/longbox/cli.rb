@@ -110,13 +110,14 @@ module Longbox
     end
 
     desc 'doctor', 'Check for duplicates, missing ComicInfo.xml, non-.cbz files, unreadable archives and junk in names'
+    method_option :deep, type: :boolean, desc: 'Open every archive to find unreadable ones (slow)'
     def doctor
-      report = Doctor.new(library:).report
+      report = Doctor.new(library:).report(deep: options[:deep])
 
       section('Duplicates', report.duplicates) { |group| group.map(&:path).join "\n  " }
       section('Missing ComicInfo.xml', report.missing_metadata, &:path)
       section('Not .cbz', report.not_cbz, &:path)
-      section('Unreadable', report.unreadable, &:path)
+      section('Unreadable', report.unreadable, &:path) if report.unreadable
       section('Suggested tags', report.suggested_tags, &:itself)
     end
 
