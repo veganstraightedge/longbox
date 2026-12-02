@@ -62,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A pending conflict says why: `missing`, `changed` or `exists` (`Longbox::Pending::Result#conflict`)
 - The organizer counts a destination as taken when the index already has an issue there, even on an unplugged drive
 - Sync stamps `last_synced` before copying, and compares modified times to the millisecond
+- `Longbox::ReferenceUpdater#moved`: points Lists, favorites and reading progress at an issue's new place
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`)
 
 ## [0.1.0] - 2026-01-14
