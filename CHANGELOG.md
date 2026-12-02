@@ -50,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Longbox::PublisherLearner`: the publisher of an issue with none, from a publisher folder already holding its series folder, or a publisher or alias named in its file name, as `auto_publishers.rb` did
 - The organizer moves an issue with no publisher to the publisher `PublisherLearner` finds, instead of leaving it in the Inbox
 - `longbox doctor` works from the index alone; `--deep` (`Doctor#report(deep: true)`) also opens every reachable archive to find unreadable ones
+- `Longbox::Sources`: remote comic sources from `_longbox/sources.yml` (folders, through comicbook_source's `FolderSource`, for now): add, list, search every source, and download items by id into the library through `Importer`
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`)
 
 ## [0.1.0] - 2026-01-14
