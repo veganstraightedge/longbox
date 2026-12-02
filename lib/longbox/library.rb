@@ -9,8 +9,26 @@ module Longbox
 
     attr_reader :path
 
-    def initialize path:
-      @path = File.expand_path path
+    # `data_home` is where indexes are kept, in longbox/<library id>/: by default
+    # $XDG_DATA_HOME, or else ~/.local/share.
+    def initialize path:, data_home: nil
+      @path      = File.expand_path path
+      @data_home = data_home
+    end
+
+    def data_home
+      @data_home || ENV.fetch('XDG_DATA_HOME', nil) || File.join(Dir.home, '.local', 'share')
+    end
+
+    # The folder holding this library's index and covers.
+    def index_folder
+      config.save if id.nil?
+
+      File.join data_home, 'longbox', id
+    end
+
+    def index
+      @index ||= Index.new path: File.join(index_folder, Index::FILENAME)
     end
 
     def config

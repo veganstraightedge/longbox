@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Longbox::Issue`: a comic file and its details, as the index keeps them
 - `Longbox::IssueFile#issue`: reads a comic file's details from its `ComicInfo.xml`, filling blanks from its file name (series, volume, number, year) and folders (`Publishers/<Publisher>/<Series folder>/`), with its size, modified time, fingerprint, format and metadata ids
 - `Longbox::Index`: the SQLite index of a library's issues, with the format's tables and an FTS5 table kept in step by triggers
+- `Longbox::Library#index`: the library's index, in `longbox/<library id>/index.sqlite3` under `$XDG_DATA_HOME` (or `~/.local/share`)
+- `Longbox::Scanner#scan`: brings the index up to date with each reachable content root, reading only files whose size or modified time changed, removing files that are gone, and leaving unreachable roots' issues alone. Skips hidden files and folders, `_longbox*` and `Scripts/`
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`)
 
 ## [0.1.0] - 2026-01-14
