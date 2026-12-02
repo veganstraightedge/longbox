@@ -61,6 +61,14 @@ RSpec.describe Longbox::Progress do
     expect(progress.in_progress.map(&:path)).to eq [saga_ten.path, paper_girls.path]
   end
 
+  it 'lists an issue in progress with no time last' do
+    progress.record saga_ten, page: 3, pages: 4
+    File.write library.state_path('progress', 'untimed.yml'),
+               "issues:\n- ref: {root: main, path: 'Inbox/Paper Girls 001 (2015).cbz'}\n  page: 2\n  pages: 5\n"
+
+    expect(progress.in_progress.map(&:path)).to eq [saga_ten.path, paper_girls.path]
+  end
+
   it 'lists the references of read issues' do
     expect(progress.read_references.map(&:path)).to eq ['Publishers/Image/Saga v01 (2012)/Saga v01 001 (2012).cbz']
   end

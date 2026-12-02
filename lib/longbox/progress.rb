@@ -34,7 +34,8 @@ module Longbox
     def in_progress
       resolver = Resolver.new(library.index, library:)
       reading  = raw_entries.select { it['read'] != true && it['page'].to_i > 1 }
-      ordered  = reading.sort_by { Timestamp.new(it['updated']).to_s }.reverse # ISO 8601 sorts as text
+      # ISO 8601 sorts as text; an entry with no time sorts last
+      ordered  = reading.sort_by { String(Timestamp.new(it['updated']).to_s) }.reverse
 
       ordered.filter_map { resolver.issue Reference.from_yaml(it['ref'] || {}) }.uniq
     end
