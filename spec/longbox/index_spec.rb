@@ -14,7 +14,34 @@ RSpec.describe Longbox::Index do
     saved = index.issues.first
 
     expect(saved.id).to be_a Integer
-    expect(saved.with(id: nil)).to eq saga
+    expect(saved.with(id: nil, added: nil)).to eq saga
+  end
+
+  describe 'when each issue was added' do
+    it 'is when it was first saved' do
+      before_saving = Time.now.to_f
+      index.save saga
+
+      expect(index.issues.first.added).to be_between(before_saving, Time.now.to_f)
+    end
+
+    it 'is kept when the issue is saved again' do
+      index.save saga.with(added: 1_000.0)
+      index.save saga.with(title: 'Retitled', added: 2_000.0)
+
+      expect(index.issues.first.added).to eq 1_000.0
+    end
+
+    it 'is filled from the modified time in an index made before it was kept' do
+      old_path = File.join temporary_folder, 'old.sqlite3'
+      old      = SQLite3::Database.new old_path
+      old.execute_batch described_class::SCHEMA.sub('mtime REAL NOT NULL, added REAL,', 'mtime REAL NOT NULL,')
+      old.execute 'INSERT INTO issues (root, path, size, mtime, fingerprint, format, metadata_source) ' \
+                  "VALUES ('main', 'a.cbz', 1, 123.5, 'ab', 'cbz', 'filename')"
+      old.close
+
+      expect(described_class.new(path: old_path).issues.first.added).to eq 123.5
+    end
   end
 
   it 'replaces an issue at the same root and path' do

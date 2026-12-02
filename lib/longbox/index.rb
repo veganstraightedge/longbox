@@ -15,7 +15,7 @@ module Longbox
       CREATE TABLE IF NOT EXISTS issues (
         id INTEGER PRIMARY KEY,
         root TEXT NOT NULL, path TEXT NOT NULL,
-        size INTEGER NOT NULL, mtime REAL NOT NULL, fingerprint TEXT NOT NULL, format TEXT NOT NULL,
+        size INTEGER NOT NULL, mtime REAL NOT NULL, added REAL, fingerprint TEXT NOT NULL, format TEXT NOT NULL,
         metadata_source TEXT NOT NULL,
         series TEXT, number TEXT, volume INTEGER, year INTEGER, month INTEGER, title TEXT,
         publisher TEXT, imprint TEXT, writer TEXT, penciller TEXT, inker TEXT, colorist TEXT, letterer TEXT,
@@ -79,6 +79,7 @@ module Longbox
 
       FileUtils.mkdir_p File.dirname(@path)
       database.execute_batch SCHEMA
+      add_added_column
     end
 
     def issues
@@ -89,12 +90,14 @@ module Longbox
       select('SELECT * FROM issues WHERE root = ? AND path = ?', [root, path]).first
     end
 
-    # Adds the issue, or replaces the one at its root and path, keeping that one's id.
+    # Adds the issue, or replaces the one at its root and path, keeping that one's id and when it
+    # was added. A new issue was added when given, or else now.
     def save issue
+      first_seen   = issue.with(added: issue.added || Time.now.to_f)
       columns      = COLUMNS.join ', '
       placeholders = COLUMNS.map { '?' }.join ', '
-      updates      = COLUMNS.map { "#{it} = excluded.#{it}" }.join ', '
-      values       = COLUMNS.map { issue.to_h.fetch it }
+      updates      = (COLUMNS - [:added]).map { "#{it} = excluded.#{it}" }.join ', '
+      values       = COLUMNS.map { first_seen.to_h.fetch it }
 
       database.execute <<~SQL, values
         INSERT INTO issues (#{columns}) VALUES (#{placeholders})
@@ -159,6 +162,15 @@ module Longbox
       @database ||= SQLite3::Database.new(path, results_as_hash: true)
     end
 
+    # An index made before `added` was kept gets it, filled from each file's modified time
+    def add_added_column
+      columns = database.execute('PRAGMA table_info(issues)').map { it['name'] }
+      return if columns.include? 'added'
+
+      database.execute 'ALTER TABLE issues ADD COLUMN added REAL'
+      database.execute 'UPDATE issues SET added = mtime'
+    end
+
     def issue_from row
       Issue.new(
         id:              row['id'],
@@ -166,6 +178,7 @@ module Longbox
         path:            row['path'],
         size:            row['size'],
         mtime:           row['mtime'],
+        added:           row['added'],
         fingerprint:     row['fingerprint'],
         format:          row['format'],
         metadata_source: row['metadata_source'],

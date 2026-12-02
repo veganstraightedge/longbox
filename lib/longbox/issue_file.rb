@@ -32,6 +32,7 @@ module Longbox
         path:            path,
         size:            File.size(absolute_path),
         mtime:           File.mtime(absolute_path).to_f,
+        added:           nil,
         fingerprint:     Fingerprint.new(absolute_path).to_s,
         format:          File.extname(path).delete_prefix('.').downcase,
         metadata_source: info ? COMICINFO : FILENAME,

@@ -5,7 +5,7 @@ module Longbox
   Issue = Data.define(
     :id,
     :root, :path,
-    :size, :mtime, :fingerprint, :format,
+    :size, :mtime, :added, :fingerprint, :format,
     :metadata_source,
     :series, :number, :volume, :year, :month, :title,
     :publisher, :imprint, :writer, :penciller, :inker, :colorist, :letterer,
