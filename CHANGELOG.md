@@ -54,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `longbox sources list | search QUERY… | download SOURCE ITEM_ID…`
 - `Longbox::Credentials`: the Metron token and Comic Vine API key, from `METRON_TOKEN` and `COMIC_VINE_API_KEY`, or else `~/.config/longbox/credentials.yml`, refused unless only its owner can read it
 - `Longbox::Pending#apply(only:)`: applies only some entries
+- `Longbox::Metadata`: looks issues up through comicinfo-local, after asking each online source and saving what it answers, and applies a match by filling the issue's blanks through a pending edit (written now when the drive is reachable, or once it's back)
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`)
 
 ## [0.1.0] - 2026-01-14
