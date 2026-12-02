@@ -1,61 +1,40 @@
-module Longbox
-  # The series, volume, number, year and publisher a comic's file name gives, as Longbox's
-  # scripts named files: "Saga v01 001 (2012) [Image].cbz".
-  #
-  # Stands in until comicinfo's FilenameCleaner, which will parse names the same way, is released.
-  class FilenameDetails
-    BRACKETED = /\[([^\]]+)\]/
-    GROUPED   = /\([^)]*\)|\[[^\]]*\]|\{[^}]*\}/
-    NUMBER    = /(?:\A|\s)(\d{3})(?=\s|\z)|#(\d+)\b/
-    VOLUME    = /\bv(\d+)\b/i
-    YEAR      = /\((\d{4})\)/
+require 'comicinfo'
 
-    def initialize filename
-      @name = File.basename(filename, '.*').tr('_', ' ').gsub(/[[:space:]]+/, ' ').strip
+module Longbox
+  # The series, volume, number, year and publisher a comic's file name gives, read by comicinfo's
+  # FilenameCleaner with the library's rules: the name is cleaned first, then parsed.
+  class FilenameDetails
+    def initialize filename, cleaner:
+      @name    = File.basename filename, '.*'
+      @cleaner = cleaner
     end
 
     def to_h
       {
-        number:    number,
-        publisher: publisher,
-        series:    series,
-        volume:    volume,
-        year:      year
+        number:    text(issue.number),
+        publisher: text(issue.publisher),
+        series:    text(issue.series),
+        volume:    integer(issue.volume),
+        year:      integer(issue.year)
       }
     end
 
     private
 
-    attr_reader :name
+    attr_reader :name, :cleaner
 
-    def number
-      match = name.match NUMBER
-      return nil if match.nil?
-
-      digits = match[1] || match[2]
-      digits.to_i.to_s
+    def issue
+      @issue ||= cleaner.parse cleaner.clean(name)
     end
 
-    def publisher = name[BRACKETED, 1]
+    def text value
+      stripped = value.to_s.strip
 
-    def volume
-      match = name.match VOLUME
-
-      match && match[1].to_i
+      stripped.empty? ? nil : stripped
     end
 
-    def year
-      match = name.match YEAR
-
-      match && match[1].to_i
-    end
-
-    def series
-      without_details = name.gsub(GROUPED, ' ').gsub(NUMBER, ' ').gsub(VOLUME, ' ').gsub(/@\S+/, ' ')
-      squeezed        = without_details.gsub(/[[:space:]]+/, ' ').strip
-      unsorted        = squeezed.sub(/\A(.+), The\z/i) { "The #{Regexp.last_match(1)}" }
-
-      unsorted.empty? ? nil : unsorted
+    def integer value
+      value == ComicInfo::Enums::DEFAULT_INTEGER ? nil : value
     end
   end
 end

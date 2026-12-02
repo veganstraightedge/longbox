@@ -53,6 +53,10 @@ module Longbox
 
     def index = library.index
 
+    def cleaner
+      @cleaner ||= library.filename_cleaner
+    end
+
     def scan_root root, counts
       known = index.files root: root.id
       found = comic_paths root
@@ -80,7 +84,7 @@ module Longbox
 
       return nil if known && known[:size] == size && known[:mtime] == mtime
 
-      index.save IssueFile.new(root:, path:).issue
+      index.save IssueFile.new(root:, path:, cleaner:).issue
 
       known ? :updated : :added
     end

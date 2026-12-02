@@ -1,7 +1,8 @@
 RSpec.describe Longbox::IssueFile do
-  let(:root) { Longbox::ContentRoot.new id: 'main', path: fixture_path('libraries/sample') }
+  let(:root)    { Longbox::ContentRoot.new id: 'main', path: fixture_path('libraries/sample') }
+  let(:cleaner) { Longbox::Library.new(path: fixture_path('libraries/sample')).filename_cleaner }
 
-  def issue_at(path) = described_class.new(root:, path:).issue
+  def issue_at(path) = described_class.new(root:, path:, cleaner:).issue
 
   describe 'a comic with ComicInfo.xml' do
     subject(:issue) { issue_at 'Publishers/Image/Saga v01 (2012)/Saga v01 001 (2012).cbz' }

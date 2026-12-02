@@ -56,6 +56,14 @@ module Longbox
     def inbox_path      = inbox_root.absolute(INBOX_FOLDER)
     def publishers_path = publishers_root.absolute(PUBLISHERS_FOLDER)
 
+    # Cleans and reads file names with this library's rules.
+    def filename_cleaner
+      ComicInfo::FilenameCleaner.new exceptions:        config.exceptions,
+                                     publisher_aliases: config.publisher_aliases,
+                                     publishers:        config.publishers,
+                                     tags:              config.tags
+    end
+
     # A path inside _longbox/.
     def state_path(*parts) = File.join(path, STATE_FOLDER, *parts)
 

@@ -11,10 +11,12 @@ module Longbox
 
     attr_reader :root, :path
 
-    # `root` is a ContentRoot and `path` is relative to it.
-    def initialize root:, path:
-      @root = root
-      @path = path
+    # `root` is a ContentRoot and `path` is relative to it. `cleaner` reads the file name, with
+    # the library's rules.
+    def initialize root:, path:, cleaner: ComicInfo::FilenameCleaner.new
+      @root    = root
+      @path    = path
+      @cleaner = cleaner
     end
 
     def self.comic? path
@@ -77,8 +79,10 @@ module Longbox
 
     private
 
+    attr_reader :cleaner
+
     def filename_details
-      @filename_details ||= FilenameDetails.new(path).to_h
+      @filename_details ||= FilenameDetails.new(path, cleaner:).to_h
     end
 
     def metadata_ids
