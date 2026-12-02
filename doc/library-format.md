@@ -230,6 +230,7 @@ Text fields match case-insensitively as substrings; `year number volume` match e
 - Duplicates by fingerprint (serving, resolving a file): the first copy by root and path whose file is reachable, else the first.
 - Every finished scan removes cover thumbnails of files gone from reachable roots (even with `--no-covers`); covers of issues on unreachable roots are kept. A cancelled scan removes nothing.
 - Scans commit in batches of 200 files.
+- The index opens in WAL journal mode with a 5-second busy timeout, so a server's reads don't fail while a scan commits.
 - Search terms: a word is a field term only when the text before its first colon is ASCII letters (`12:30` is plain text). Each bare word is its own FTS prefix term (all must match). Field text matches use `LIKE` substrings with `%`/`_` escaped. `read:` takes only `yes|no`, `missing:` only `metadata`; anything else is an error.
 - Series from a series folder is used as written (`Sandman, The`), minus trailing ` (yyyy)` and ` v##`.
 - `issues.tags` holds the file name's `@Tags` (e.g. `@Adult`), space-separated.

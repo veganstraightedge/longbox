@@ -17,6 +17,29 @@ RSpec.describe Longbox::Index do
     expect(saved.with(id: nil, added: nil)).to eq saga
   end
 
+  describe 'shared by a server and a scan' do
+    it 'opens in WAL journal mode with a 5-second busy timeout' do
+      database = SQLite3::Database.new index.path
+
+      expect(database.get_first_value('PRAGMA journal_mode')).to eq 'wal'
+      expect(index.busy_timeout).to eq 5_000
+    end
+
+    it "reads while another connection's scan is writing" do
+      index.save saga
+      writer = described_class.new path: index.path
+      reader = described_class.new path: index.path
+
+      writer.transaction do
+        writer.save saga.with(path: 'Elsewhere/Saga.cbz')
+
+        expect(reader.issues.map(&:path)).to eq [saga.path]
+      end
+
+      expect(reader.issues.map(&:path)).to eq ['Elsewhere/Saga.cbz', saga.path]
+    end
+  end
+
   describe 'when each issue was added' do
     it 'is when it was first saved' do
       before_saving = Time.now.to_f

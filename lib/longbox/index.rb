@@ -9,6 +9,9 @@ module Longbox
   class Index
     FILENAME = 'index.sqlite3'.freeze
 
+    # How long to wait for another connection's lock, in milliseconds
+    BUSY_TIMEOUT = 5_000
+
     SCHEMA = <<~SQL.freeze
       CREATE TABLE IF NOT EXISTS roots (id TEXT PRIMARY KEY, path TEXT NOT NULL, last_scanned TEXT);
 
@@ -163,10 +166,18 @@ module Longbox
 
     def close = database.close
 
+    # In milliseconds
+    def busy_timeout = database.get_first_value('PRAGMA busy_timeout')
+
     private
 
+    # WAL, so a server's reads don't fail while a scan commits, and a wait of up to
+    # BUSY_TIMEOUT milliseconds for another connection's lock
     def database
-      @database ||= SQLite3::Database.new(path, results_as_hash: true)
+      @database ||= SQLite3::Database.new(path, results_as_hash: true).tap do |opened|
+        opened.busy_timeout = BUSY_TIMEOUT
+        opened.execute 'PRAGMA journal_mode = WAL'
+      end
     end
 
     # An index made before `added` was kept gets it, filled from each file's modified time
