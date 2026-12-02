@@ -55,7 +55,7 @@ module Longbox
       when %r{\A/opds/issues/(\h{64})/file\z}  then file Regexp.last_match(1)
       when %r{\A/opds/issues/(\h{64})/cover\z} then cover Regexp.last_match(1)
       when %r{\A/opds/issues/(\h{64})/pages/(\d+)\z}
-        page Regexp.last_match(1), Regexp.last_match(2), width: request.params['width']
+        page Regexp.last_match(1), Regexp.last_match(2), width: request.params['width'], record: request.get?
       when %r{\A/opds/v2(/.*)?\z}              then feed request, :json, Regexp.last_match(1).to_s
       when %r{\A/opds(/.*)?\z}                 then feed request, :atom, Regexp.last_match(1).to_s
       else
@@ -160,10 +160,14 @@ module Longbox
       [200, { 'content-type' => image.content_type }, [image.data]]
     end
 
-    def page id, number, width:
-      found = issue id
+    # A streamed page, which also records it as the issue's progress (read on its last page)
+    def page id, number, width:, record:
+      found     = issue id
       max_width = width.to_s.empty? ? nil : width.to_i
-      image     = IssueImages.new(library:, issue: found).page number.to_i, max_width: max_width
+      images    = IssueImages.new(library:, issue: found)
+      image     = images.page number.to_i, max_width: max_width
+
+      Progress.new(library:).record found, page: number.to_i + 1, pages: images.page_count if record
 
       [200, { 'content-type' => image.content_type }, [image.data]]
     end

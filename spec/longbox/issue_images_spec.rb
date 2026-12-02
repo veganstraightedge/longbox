@@ -16,10 +16,11 @@ RSpec.describe Longbox::IssueImages do
     expect(images.page_count).to eq 2
   end
 
-  it 'reads a page as it is, numbered from 0' do
+  it 'reads a page, numbered from 0, as a JPEG' do
     page = images.page 1
 
-    expect(page.content_type).to eq 'image/png'
+    expect(page.content_type).to eq 'image/jpeg'
+    expect(page.data.byteslice(0, 2)).to eq "\xFF\xD8".b
     expect(size_of(page.data)).to eq [1200, 1800]
   end
 

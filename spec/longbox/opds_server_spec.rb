@@ -163,7 +163,21 @@ RSpec.describe Longbox::OPDSServer do
 
       get link.page_href(page_number: 1)
 
-      expect([last_response.status, last_response.content_type]).to eq [200, 'image/png']
+      expect([last_response.status, last_response.content_type]).to eq [200, 'image/jpeg']
+    end
+
+    it "records the page streamed as the issue's progress" do
+      link = publication.page_stream_link
+      get link.page_href(page_number: 0)
+
+      expect(Longbox::Progress.new(library:).entry(saga).to_h.slice(:page, :pages,
+                                                                    :read)).to eq(page: 1, pages: 2, read: false)
+    end
+
+    it 'marks the issue read on its last page' do
+      get publication.page_stream_link.page_href(page_number: 1)
+
+      expect(Longbox::Progress.new(library:).entry(saga).read).to be true
     end
 
     it 'scales streamed pages to a maximum width' do

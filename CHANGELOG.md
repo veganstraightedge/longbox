@@ -71,6 +71,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `longbox serve [--bind ADDRESS] [--port PORT] [--user USER --password PASSWORD]` (`Longbox::OPDSService`): scans, then serves the library on Puma, at 127.0.0.1:8080 unless told otherwise, with HTTP Basic auth when given a user and password (or `LONGBOX_USER` and `LONGBOX_PASSWORD`)
 - Scanning saves each new or changed issue's cover beside the index as `covers/<fingerprint>.jpg`, 600 px on its longest side, so covers are served with the drive unplugged; `longbox scan --no-covers` (`Scanner.new(covers: false)`) skips them
 - OPDS issue URLs use the file's fingerprint (`/opds/issues/<fingerprint>/…`), so they last through rebuilding the index; files sharing a fingerprint are served as the first by root and path
+- Streamed pages are always JPEG, as their Page Streaming links say, and each one streamed is recorded as the issue's reading progress, marking it read on its last page
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`)
 
 ## [0.1.0] - 2026-01-14
