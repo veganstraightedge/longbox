@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Longbox::ComicInfoWriter`: writes `ComicInfo.xml` changes into a `.cbz`, `.cb7` or `.cbt` in place, and converts any other format to `.cbz` first, moving the original aside
 - `Longbox::Pending` and `Longbox::PendingEntry`: edits and moves queued in `_longbox/pending/<uuid>.yml`, one entry per issue and kind, applied oldest first once their roots are reachable, and kept as conflicts when the file changed since, is missing, or the destination exists
 - `Longbox::Library#originals_folder`: the Trash, or `_longbox/originals/`
+- `Longbox::PublisherNames#canonical`: a publisher's canonical name, through the library's `publishers` and `publisher_aliases`
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`)
 
 ## [0.1.0] - 2026-01-14
