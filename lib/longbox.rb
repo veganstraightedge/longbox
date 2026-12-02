@@ -1,6 +1,7 @@
 require_relative 'longbox/version'
 require_relative 'longbox/catalog'
 require_relative 'longbox/cbz_converter'
+require_relative 'longbox/comic_rack_list'
 require_relative 'longbox/comic_info_edit'
 require_relative 'longbox/comic_info_writer'
 require_relative 'longbox/config'
