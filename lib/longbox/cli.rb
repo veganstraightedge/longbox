@@ -189,16 +189,20 @@ module Longbox
       raise Thor::Error, e.message
     end
 
-    desc 'sources [list | add NAME --folder PATH | add NAME --opds URL | search QUERY… | download SOURCE ITEM_ID…]',
+    desc 'sources [list | add NAME --folder PATH | add NAME --opds URL | remove NAME | ' \
+         'browse NAME [GROUP_ID] [--cursor C] | search QUERY… | download SOURCE ITEM_ID…]',
          'Comic sources in _longbox/sources.yml (OPDS logins go in ~/.config/longbox/credentials.yml)'
     method_option :folder, type: :string, desc: 'add: a folder of comic files'
     method_option :opds, type: :string, desc: 'add: an OPDS catalog URL'
+    method_option :cursor, type: :string, desc: 'browse: where the page starts (a "next" cursor from before)'
     def sources action = 'list', *arguments
       sources = Sources.new(library:)
 
       case action
       when 'add'      then add_source sources, arguments.first
+      when 'browse'   then browse_source sources, *arguments
       when 'download' then download_from_source sources, arguments
+      when 'remove'   then sources.remove arguments.first.to_s
       when 'list'     then sources.all.each { puts "#{it.name} (#{it.kind}): #{it.location}" }
       when 'search'   then sources.search(arguments.join(' ')).each { puts "#{it.source}: #{it.item.id}" }
       else
@@ -412,6 +416,17 @@ module Longbox
       else
         raise Thor::Error, usage
       end
+    end
+
+    # Groups, then items, each with its id and title, then the next page's cursor when there is one
+    def browse_source sources, name = nil, group_id = nil
+      raise Thor::Error, 'Usage: longbox sources browse NAME [GROUP_ID] [--cursor C]' if name.nil?
+
+      listing = sources.browse name, group_id:, cursor: options[:cursor]
+
+      listing.groups.each { puts "group  #{it.id}  #{it.title}" }
+      listing.items.each { puts "item  #{it.id}  #{it.title}" }
+      puts "next  #{listing.next_cursor}" if listing.next_cursor
     end
 
     def download_from_source sources, arguments

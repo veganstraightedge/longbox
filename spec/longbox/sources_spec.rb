@@ -40,6 +40,34 @@ RSpec.describe Longbox::Sources do
     expect(File.exist?(File.join(shop, 'Image/Saga/Saga v01 002 (2012).cbz'))).to be true
   end
 
+  it "browses a source's top level: groups, then items" do
+    listing = sources.browse 'Shop'
+
+    expect(listing.groups.map { [it.id, it.title] }).to eq [%w[Image Image]]
+    expect(listing.items.map(&:id)).to eq ['Paper Girls 001 (2015).cbz']
+  end
+
+  it 'browses a page at a time, from a cursor' do
+    paged = described_class.new library:, page_size: 1
+
+    first_page = paged.browse 'Shop'
+    second     = paged.browse 'Shop', cursor: first_page.next_cursor
+
+    expect([first_page.groups.size, first_page.items.size, first_page.next_cursor]).to eq [1, 0, '1']
+    expect([second.items.map(&:id), second.next_cursor]).to eq [['Paper Girls 001 (2015).cbz'], nil]
+  end
+
+  it 'browses into a group' do
+    expect(sources.browse('Shop', group_id: 'Image').groups.map(&:id)).to eq ['Image/Saga']
+  end
+
+  it 'removes a source' do
+    sources.remove 'shop'
+
+    expect(sources.all).to eq []
+    expect { sources.remove 'Shop' }.to raise_error Longbox::Error, /No source named Shop/
+  end
+
   it 'refuses a source it does not have' do
     expect { sources.download 'Nowhere', ['x.cbz'] }.to raise_error Longbox::Error, /No source named Nowhere/
   end

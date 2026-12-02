@@ -224,6 +224,29 @@ RSpec.describe Longbox::CLI do
       TEXT
     end
 
+    it 'removes one' do
+      run 'sources', 'remove', 'Shop'
+
+      expect(run('sources', 'list')).to eq ''
+    end
+
+    it 'browses one: groups, then items, with their ids' do
+      expect(run('sources', 'browse', 'Shop')).to eq <<~TEXT
+        group  Image  Image
+        item  Paper Girls 001 (2015).cbz  Paper Girls 001 (2015)
+      TEXT
+    end
+
+    it 'browses into a group' do
+      expect(run('sources', 'browse', 'Shop',
+                 'Image/Saga')).to eq "item  Image/Saga/Saga v01 002 (2012).cbz  Saga v01 002 (2012)\n"
+    end
+
+    it 'browses from a cursor' do
+      expect(run('sources', 'browse', 'Shop', '--cursor',
+                 '1')).to eq "item  Paper Girls 001 (2015).cbz  Paper Girls 001 (2015)\n"
+    end
+
     it 'needs a folder or an OPDS URL to add a source' do
       expect do
         run('sources', 'add', 'Nothing')

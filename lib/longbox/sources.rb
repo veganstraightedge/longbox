@@ -21,14 +21,18 @@ module Longbox
     FOLDER   = 'folder'.freeze
     OPDS     = 'opds'.freeze
 
+    FOLDER_PAGE_SIZE = 100
+
     Source = Data.define :name, :kind, :location, :adapter
 
     # A search result: the source's name and its ComicBookSource::Item
     Found = Data.define :source, :item
 
-    def initialize library:, credentials: Credentials.new
+    # page_size: how many groups and items a folder source lists a page (OPDS catalogs page themselves)
+    def initialize library:, credentials: Credentials.new, page_size: FOLDER_PAGE_SIZE
       @library     = library
       @credentials = credentials
+      @page_size   = page_size
       @file        = YamlFile.new library.state_path(FILENAME)
     end
 
@@ -54,6 +58,24 @@ module Longbox
       data = file.read
       data['sources'] = entries + [entry]
       file.write data
+    end
+
+    # Removes the source with this name, ignoring case
+    def remove name
+      source = find name
+      data   = file.read
+      data['sources'] = entries.reject { it['name'] == source.name }
+      file.write data
+    end
+
+    # A page of a source's groups, then items: its top level, or a group's by its id, from cursor
+    def browse name, group_id: nil, cursor: nil
+      source = find name
+      group  = group_id && ComicBookSource::Group.new(id: group_id, title: group_id)
+
+      source.adapter.browse group, cursor:
+    rescue ComicBookSource::Error => e
+      raise Error, e.message
     end
 
     # Every source's matches, a first page from each
@@ -83,7 +105,7 @@ module Longbox
 
     private
 
-    attr_reader :library, :credentials, :file
+    attr_reader :library, :credentials, :file, :page_size
 
     def entries = file.read['sources'] || []
 
@@ -110,7 +132,9 @@ module Longbox
     def folder_source name, root
       location = File.expand_path root.to_s, library.path
 
-      Source.new adapter: ComicBookSource::FolderSource.new(root: location, name:), kind: FOLDER, location:, name:
+      adapter  = ComicBookSource::FolderSource.new(root: location, name:, page_size:)
+
+      Source.new adapter:, kind: FOLDER, location:, name:
     end
 
     def opds_source name, url
