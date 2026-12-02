@@ -58,6 +58,11 @@ RSpec.describe Longbox::Search do
                                              'saga_003_(2012)_(digital)_[Image].cbz']
   end
 
+  it 'finds read and unread issues from reading progress' do
+    expect(found('read:yes')).to eq ['Saga v01 001 (2012).cbz']
+    expect(found('read:no series:saga volume:1')).to eq ['Saga v01 002 (2012).cbz', 'Saga v01 010 (2013).cbz']
+  end
+
   it 'finds nothing when nothing matches' do
     expect(found('series:batman')).to eq []
   end

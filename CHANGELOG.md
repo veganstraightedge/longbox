@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Longbox::Favorites`: favorite issues in `_longbox/favorites.yml`
 - `Longbox::Progress`: reading progress in `_longbox/progress/<series-slug>.yml`: the last page viewed, read on reaching the last page or when marked
 - `Longbox::Reference#points_at?`: whether two references point at the same issue
+- Search for `read:yes` and `read:no`, from reading progress
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`)
 
 ## [0.1.0] - 2026-01-14

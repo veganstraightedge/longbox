@@ -74,8 +74,13 @@ module Longbox
       ['id IN (SELECT rowid FROM issues_fts WHERE issues_fts MATCH ?)', [words.join(' ')]]
     end
 
-    def read _value
-      raise Error, 'read: needs reading progress, which is not supported yet'
+    # Issues whose progress says they're read, or the rest.
+    def read value
+      resolver = Resolver.new library.index
+      ids      = Progress.new(library:).read_references.filter_map { resolver.issue(it)&.id }.uniq
+      operator = value.casecmp?('yes') ? 'IN' : 'NOT IN'
+
+      ["id #{operator} (#{ids.map { '?' }.join ', '})", ids]
     end
 
     def sort_key issue
