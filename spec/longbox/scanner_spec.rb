@@ -50,6 +50,19 @@ RSpec.describe Longbox::Scanner do
       expect(index.issues.size).to eq 5
     end
 
+    it 'saves a cover for each issue beside the index, named by fingerprint' do
+      described_class.new(library:).scan
+      covers = Dir.children(File.join(library.index_folder, 'covers')).sort
+
+      expect(covers).to eq(index.issues.map { "#{it.fingerprint}.jpg" }.uniq.sort)
+    end
+
+    it 'saves no covers when told not to' do
+      described_class.new(library:, covers: false).scan
+
+      expect(Dir.exist?(File.join(library.index_folder, 'covers'))).to be false
+    end
+
     it 'records when it scanned each root' do
       described_class.new(library:).scan
 

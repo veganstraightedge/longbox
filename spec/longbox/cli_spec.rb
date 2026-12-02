@@ -39,6 +39,13 @@ RSpec.describe Longbox::CLI do
     expect(run('scan')).to eq "Added 6, updated 0, removed 0\n"
   end
 
+  it 'scans without saving covers' do
+    run 'scan', '--no-covers'
+    covers = File.join Longbox::Library.new(path: library_path).index_folder, 'covers'
+
+    expect(Dir.exist?(covers)).to be false
+  end
+
   it 'searches' do
     expect(scanned('search', 'writer:vaughan',
                    'number:2')).to eq "Publishers/Image/Saga v01 (2012)/Saga v01 002 (2012).cbz\n"

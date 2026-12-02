@@ -22,9 +22,10 @@ module Longbox
       puts "Made a library in #{folder}"
     end
 
-    desc 'scan', 'Build or refresh the index'
+    desc 'scan', 'Build or refresh the index, and save covers (--no-covers to skip them)'
+    method_option :covers, type: :boolean, default: true, desc: 'Save a 600 px cover for each new or changed issue'
     def scan
-      result = Scanner.new(library:).scan
+      result = Scanner.new(library:, covers: options[:covers]).scan
 
       puts "Added #{result.added}, updated #{result.updated}, removed #{result.removed}"
       puts "Unreachable: #{result.unreachable.join ', '}" if result.unreachable.any?

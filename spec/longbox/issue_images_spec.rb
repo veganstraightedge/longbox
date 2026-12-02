@@ -9,7 +9,7 @@ RSpec.describe Longbox::IssueImages do
 
   before do
     FileUtils.cp fixture_path('archives/large_pages.cbz'), File.join(library.path, 'Inbox')
-    Longbox::Scanner.new(library:).scan
+    Longbox::Scanner.new(library:, covers: false).scan
   end
 
   it 'counts the pages' do

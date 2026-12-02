@@ -1,3 +1,4 @@
+require 'fileutils'
 require 'find'
 
 module Longbox
@@ -10,8 +11,11 @@ module Longbox
 
     Result = Data.define :added, :updated, :removed, :unreachable
 
-    def initialize library:
+    # With `covers`, each new or changed issue's cover is saved beside the index as
+    # covers/<fingerprint>.jpg, 600 px on its longest side, unless it's there already.
+    def initialize library:, covers: true
       @library = library
+      @covers  = covers
     end
 
     def scan
@@ -49,7 +53,7 @@ module Longbox
 
     private
 
-    attr_reader :library
+    attr_reader :library, :covers
 
     def index = library.index
 
@@ -84,9 +88,22 @@ module Longbox
 
       return nil if known && known[:size] == size && known[:mtime] == mtime
 
-      index.save IssueFile.new(root:, path:, cleaner:).issue
+      issue = IssueFile.new(root:, path:, cleaner:).issue
+      index.save issue
+      save_cover issue if covers
 
       known ? :updated : :added
+    end
+
+    def save_cover issue
+      images = IssueImages.new(library:, issue:)
+      return if File.exist? images.cover_path
+
+      cover = images.cover
+      return if cover.nil?
+
+      FileUtils.mkdir_p File.dirname(images.cover_path)
+      File.binwrite images.cover_path, cover.data
     end
 
     def skipped? name

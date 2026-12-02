@@ -168,7 +168,23 @@ RSpec.describe Longbox::OPDSServer do
       # In Atom, an entry without acquisition links reads back as navigation, so this reads the JSON
       offline = json('/opds/v2/publishers/Image').publications.find { it.title.start_with? 'Saga' }
 
-      expect([offline.acquisition_links, offline.page_stream_link, offline.cover_link]).to eq [[], nil, nil]
+      expect([offline.acquisition_links, offline.page_stream_link]).to eq [[], nil]
+    end
+
+    it 'keeps its cover, saved when scanned, while its drive is unplugged' do
+      FileUtils.mv File.join(folder, 'drive'), File.join(folder, 'drive-away')
+      offline = json('/opds/v2/publishers/Image').publications.find { it.title.start_with? 'Saga' }
+      get offline.cover_link.href
+
+      expect([last_response.status, last_response.content_type]).to eq [200, 'image/jpeg']
+    end
+
+    it 'has no cover while its drive is unplugged if none was saved' do
+      FileUtils.rm_rf File.join(library.index_folder, 'covers')
+      FileUtils.mv File.join(folder, 'drive'), File.join(folder, 'drive-away')
+      offline = json('/opds/v2/publishers/Image').publications.find { it.title.start_with? 'Saga' }
+
+      expect(offline.cover_link).to be_nil
     end
   end
 
