@@ -1,4 +1,11 @@
 GIT
+  remote: https://github.com/veganstraightedge/comicbook_source.git
+  revision: 7c2e6c689d095d9e46dd50a12c24135a9cbd6602
+  branch: source-protocol-and-folder-source
+  specs:
+    comicbook_source (0.1.0)
+
+GIT
   remote: https://github.com/veganstraightedge/comicinfo.git
   revision: a53f88b04b14ebb8c4c0a35f427811202dbf9e2e
   branch: filename-cleaner
@@ -11,6 +18,7 @@ PATH
   specs:
     longbox (0.1.0)
       comicbook (>= 0.5)
+      comicbook_source (>= 0.1)
       comicinfo (>= 2.3)
       sqlite3 (>= 2.10)
       thor (>= 1.5)
@@ -175,6 +183,7 @@ PLATFORMS
   x86_64-linux-musl
 
 DEPENDENCIES
+  comicbook_source!
   comicinfo!
   irb
   longbox!
@@ -189,6 +198,7 @@ CHECKSUMS
   ast (2.4.3) sha256=954615157c1d6a382bc27d690d973195e79db7f55e9765ac7c481c60bdb4d383
   bundler (4.1.1) sha256=7a76aebebc2e476cbc1e11314200d7fe83c7398d6930f1d048e4d3dd2d0e93e3
   comicbook (0.5.0) sha256=0153b0e34b4ba758b312877333d13ef85cde86cd6590e15f43964457dd36a3f3
+  comicbook_source (0.1.0)
   comicinfo (2.3.0)
   diff-lcs (1.6.2) sha256=9ae0d2cba7d4df3075fe8cd8602a8604993efc0dfa934cff568969efb1909962
   erb (6.0.7) sha256=c5ca6dc25b0ef974a44dc8f59fe847577122483b1968a38dec305c60bf91ee92

@@ -6,6 +6,9 @@ gemspec
 # FilenameCleaner and the {series:sort} and {volume:2} template tokens, until they're released
 gem 'comicinfo', github: 'veganstraightedge/comicinfo', branch: 'filename-cleaner'
 
+# The source protocol and FolderSource, until it's released
+gem 'comicbook_source', github: 'veganstraightedge/comicbook_source', branch: 'source-protocol-and-folder-source'
+
 gem 'irb'
 gem 'rake'
 gem 'rspec'
