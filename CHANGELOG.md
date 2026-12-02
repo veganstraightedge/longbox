@@ -85,6 +85,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The index keeps when each issue was added (`added`, after `mtime`): when its file was first seen, kept when it's saved again. An index made before gets the column on open, filled from `mtime`
 - When an issue was added is kept across Longbox's moves and edits, and across another app renaming or moving a file within its root (matched by fingerprint and size). Recently Added sorts by it, newest first, then path
 - Every scan removes the saved covers of files gone from reachable roots, even with `--no-covers`; covers of issues on unreachable roots are kept
+- Scans commit to the index in batches of 200 files
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`). In memory only: `sync_destination` is never removed, since `sync.rb` still reads it
 
 ## [0.1.0] - 2026-01-14

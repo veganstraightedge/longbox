@@ -18,6 +18,15 @@ RSpec.describe Longbox::Scanner do
       ]
     end
 
+    it 'indexes and removes more files than fit in one batch' do
+      stub_const 'Longbox::Scanner::BATCH_SIZE', 2
+      described_class.new(library:).scan
+      FileUtils.rm_rf File.join(library.path, 'Publishers')
+      result = described_class.new(library:).scan
+
+      expect([result.removed, index.issues.size]).to eq [4, 2]
+    end
+
     it 'reports what it added' do
       result = described_class.new(library:).scan
 

@@ -9,6 +9,9 @@ module Longbox
   class Scanner
     SCRIPTS_FOLDER = 'Scripts'.freeze
 
+    # How many files are written to the index in each transaction
+    BATCH_SIZE = 200
+
     Result = Data.define :added, :updated, :removed, :unreachable
 
     # With `covers`, each new or changed issue's cover is saved beside the index as
@@ -71,16 +74,21 @@ module Longbox
       # A gone file's added time, by fingerprint and size, for when it was only renamed or moved
       moved_added = gone.to_h { [[known[it][:fingerprint], known[it][:size]], known[it][:added]] }
 
-      index.transaction do
-        found.each do |path|
-          change = index_file(root, path, known[path], moved_added:)
-          counts[change] += 1 if change
+      # Committed a batch at a time, so a long scan's work is kept as it goes
+      found.each_slice(BATCH_SIZE) do |batch|
+        index.transaction do
+          batch.each do |path|
+            change = index_file(root, path, known[path], moved_added:)
+            counts[change] += 1 if change
+          end
         end
+      end
 
-        gone.each do |path|
-          index.delete root: root.id, path: path
-          counts[:removed] += 1
+      gone.each_slice(BATCH_SIZE) do |batch|
+        index.transaction do
+          batch.each { index.delete root: root.id, path: it }
         end
+        counts[:removed] += batch.size
       end
 
       index.scanned root: root.id, path: root.path, at: Time.now.utc.iso8601
