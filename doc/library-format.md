@@ -252,3 +252,26 @@ longbox version
 ```
 
 Global option `--library PATH` (default: the current directory if it holds `_longbox.yml`, else `$LONGBOX_LIBRARY`, else `~/Movies/Longbox`).
+
+## Interop: ComicRack reading lists (`.cbl`)
+
+Not part of the library format: Lists are imported from and exported to ComicRack's reading list files, which the community shares widely (e.g. DieselTech/CBL-ReadingLists on GitHub). As those files are written:
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<ReadingList xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<Name>[DC Comics] Lightning Saga (WEB-CBRO)</Name>
+<NumIssues>6</NumIssues>
+<Books>
+<Book Series="Justice League of America" Number="8" Volume="2006" Year="2007">
+<Database Name="cv" Series="18127" Issue="108582" />
+</Book>
+</Books>
+<Matchers />
+</ReadingList>
+```
+
+- `Volume` is the year the series began (as Comic Vine names volumes), not a volume number; `Year` is the issue's cover year.
+- `Database` is optional, one per site: `Name="cv"` (Comic Vine) with the issue id in `Issue` (and the volume id in `Series`). ComicRack itself also writes an `<Id>` GUID per book, which is its own and isn't used.
+- **Import** (`longbox lists import FILE.cbl [--name NAME]`): a List named as `<Name>` (or `--name`), one item per book in order. A book is found by a database id (`cv` → `comic_vine`, `gcd`, `metron`), else by series (ignoring case) and number (ignoring leading zeros), preferring an issue of the same `Year`, then one whose volume or series start year is `Volume`. A book not found is kept as a missing reference: its ids, and `<Series> #<Number> (<Year>)` as its `path`, with no `root`.
+- **Export** (`longbox lists export NAME FILE.cbl`): each item that resolves, as a `Book` with `Series`, `Number`, `Volume` (the earliest year of its series and volume in the index) and `Year`, and a `Database` element for each id it has (`cv`, `gcd`, `metron`, `Issue` only). Missing items are left out and counted.

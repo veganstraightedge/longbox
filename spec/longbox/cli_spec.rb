@@ -136,6 +136,31 @@ RSpec.describe Longbox::CLI do
     expect(File.exist?(File.join(destination, '_longbox.yml'))).to be true
   end
 
+  describe 'ComicRack reading lists' do
+    let(:library_path) { copy_fixture 'libraries/lightning' }
+
+    it 'imports one, reporting the books it cannot find' do
+      output = scanned('lists', 'import', fixture_path('cbl/lightning-saga.cbl'), '--name', 'Lightning')
+
+      expect(output).to eq <<~TEXT
+        Made the List Lightning: 6 books, 4 not found
+          Justice League of America #9 (2007)
+          Justice Society of America #6 (2007)
+          Justice League of America #10 (2007)
+          Justice Society of America #7 (2007)
+      TEXT
+    end
+
+    it 'exports one' do
+      run 'scan'
+      run 'lists', 'import', fixture_path('cbl/lightning-saga.cbl'), '--name', 'Lightning'
+      path = File.join temporary_folder, 'lightning.cbl'
+
+      expect(run('lists', 'export', 'Lightning', path)).to eq "Wrote 2 books to #{path}, leaving out 4 missing\n"
+      expect(Nokogiri::XML(File.read(path)).xpath('//Book').size).to eq 2
+    end
+  end
+
   describe 'smart lists' do
     it 'lists them with their queries' do
       expect(run('smart-lists')).to eq "Unread Image: publisher:Image read:no\n"

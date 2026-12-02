@@ -20,6 +20,7 @@ longbox scan [--no-covers]
 longbox search publisher:Image writer:"Kelly Sue" read:no
 longbox publishers | series | issues [QUERY…]
 longbox lists [new NAME | show NAME | add NAME FILE… | remove NAME INDEX | move NAME FROM TO | delete NAME]
+longbox lists import FILE.cbl [--name NAME] | export NAME FILE.cbl   # ComicRack reading lists
 longbox organize [--dry-run]
 longbox import FILE… [--move]
 longbox clean [--dry-run]

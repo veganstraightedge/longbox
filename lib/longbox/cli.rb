@@ -57,7 +57,9 @@ module Longbox
       end
     end
 
-    desc 'lists [new NAME | show NAME | add NAME FILE… | remove NAME INDEX | move NAME FROM TO | delete NAME]', 'Lists'
+    desc 'lists [new NAME | show NAME | add NAME FILE… | remove NAME INDEX | move NAME FROM TO | delete NAME | ' \
+         'import FILE.cbl [--name NAME] | export NAME FILE.cbl]', 'Lists, and ComicRack reading lists (.cbl)'
+    method_option :name, type: :string, desc: 'import: the List to make (default: the reading list name)'
     def lists action = nil, name = nil, *arguments
       lists = ReadingLists.new(library:)
 
@@ -65,6 +67,8 @@ module Longbox
       when nil      then lists.all.each { puts "#{it.name} (#{it.items.size})" }
       when 'add'    then add_to_list find_list(lists, name), arguments
       when 'delete' then find_list(lists, name).delete
+      when 'export' then export_list find_list(lists, name), arguments.first
+      when 'import' then import_list name
       when 'move'   then change_list(find_list(lists, name)) { it.move position(arguments[0]), position(arguments[1]) }
       when 'new'    then lists.create name
       when 'remove' then change_list(find_list(lists, name)) { it.remove position(arguments[0]) }
@@ -303,6 +307,23 @@ module Longbox
     def add_to_list list, files
       files.each { list.add issue_at(it).reference }
       list.save
+    end
+
+    def import_list path
+      raise Thor::Error, 'Usage: longbox lists import FILE.cbl [--name NAME]' if path.nil?
+
+      imported = ComicRackList.new(library:).import path, name: options[:name]
+      list     = imported.list
+
+      puts "Made the List #{list.name}: #{list.items.size} books, #{imported.unresolved.size} not found"
+      imported.unresolved.each { puts "  #{it}" }
+    end
+
+    def export_list list, path
+      raise Thor::Error, 'Usage: longbox lists export NAME FILE.cbl' if path.nil?
+
+      exported = ComicRackList.new(library:).export list, path
+      puts "Wrote #{exported.written} books to #{path}, leaving out #{exported.left_out} missing"
     end
 
     def show_list list
