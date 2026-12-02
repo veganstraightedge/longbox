@@ -56,6 +56,7 @@ Gem::Specification.new do |spec|
   # Runtime dependencies
   spec.add_dependency 'comicbook', '>= 0.5'
   spec.add_dependency 'comicbook_source', '>= 0.1'
+  spec.add_dependency 'comicbook_source-opds', '>= 0.1'
   spec.add_dependency 'comicinfo', '>= 2.3'
   spec.add_dependency 'comicinfo-local', '>= 0.1'
   spec.add_dependency 'opds-feed', '>= 0.1'

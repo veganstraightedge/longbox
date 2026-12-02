@@ -15,6 +15,9 @@ gem 'opds-feed', github: 'veganstraightedge/opds-feed', branch: 'read-and-write-
 # The source protocol and FolderSource, until it's released
 gem 'comicbook_source', github: 'veganstraightedge/comicbook_source', branch: 'source-protocol-and-folder-source'
 
+# Any OPDS catalog as a comic source, until it's released
+gem 'comicbook_source-opds', github: 'veganstraightedge/comicbook_source-opds', branch: 'opds-source'
+
 gem 'irb'
 gem 'rack-test'
 gem 'rake'
@@ -23,3 +26,4 @@ gem 'rubocop'
 gem 'rubocop-performance'
 gem 'rubocop-rake'
 gem 'rubocop-rspec'
+gem 'webmock'

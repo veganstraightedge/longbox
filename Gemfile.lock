@@ -11,6 +11,16 @@ GIT
       seven-zip (~> 1.4)
 
 GIT
+  remote: https://github.com/veganstraightedge/comicbook_source-opds.git
+  revision: 55915e865f209d85842958fb9d9ed830dfe2bf2d
+  branch: opds-source
+  specs:
+    comicbook_source-opds (0.1.0)
+      addressable (~> 2.10)
+      comicbook_source (>= 0.1)
+      opds-feed (>= 0.1)
+
+GIT
   remote: https://github.com/veganstraightedge/comicbook_source.git
   revision: 7c2e6c689d095d9e46dd50a12c24135a9cbd6602
   branch: source-protocol-and-folder-source
@@ -41,6 +51,7 @@ PATH
     longbox (0.1.0)
       comicbook (>= 0.5)
       comicbook_source (>= 0.1)
+      comicbook_source-opds (>= 0.1)
       comicinfo (>= 2.3)
       comicinfo-local (>= 0.1)
       opds-feed (>= 0.1)
@@ -72,6 +83,9 @@ GEM
     comicinfo-metron (0.3.0)
       comicinfo (>= 2.3)
       nokogiri (>= 1.19.7)
+    crack (1.0.1)
+      bigdecimal
+      rexml
     diff-lcs (1.6.2)
     erb (6.0.7)
     ffi (1.17.4)
@@ -85,6 +99,7 @@ GEM
     ffi (1.17.4-x86_64-darwin)
     ffi (1.17.4-x86_64-linux-gnu)
     ffi (1.17.4-x86_64-linux-musl)
+    hashdiff (1.3.0)
     io-console (0.9.5)
     irb (1.19.0)
       pp (>= 0.6.0)
@@ -154,6 +169,7 @@ GEM
     regexp_parser (2.13.4)
     reline (0.7.0)
       io-console (~> 0.5)
+    rexml (3.4.4)
     rspec (3.13.2)
       rspec-core (~> 3.13.0)
       rspec-expectations (~> 3.13.0)
@@ -217,6 +233,10 @@ GEM
     unicode-display_width (3.3.0)
       unicode-emoji (~> 4.3)
     unicode-emoji (4.3.0)
+    webmock (4.0.0)
+      addressable (>= 2.8.0)
+      crack (>= 0.4.6)
+      hashdiff (>= 0.4.0, < 2.0.0)
 
 PLATFORMS
   aarch64-linux-gnu
@@ -234,6 +254,7 @@ PLATFORMS
 DEPENDENCIES
   comicbook!
   comicbook_source!
+  comicbook_source-opds!
   comicinfo!
   irb
   longbox!
@@ -245,6 +266,7 @@ DEPENDENCIES
   rubocop-performance
   rubocop-rake
   rubocop-rspec
+  webmock
 
 CHECKSUMS
   addressable (2.10.0) sha256=5e13b9c001adf01dd65ad6e0d2a91d2bc07885c0ff2b83f48cbcd95e08d9de62
@@ -253,11 +275,13 @@ CHECKSUMS
   bundler (4.1.1) sha256=7a76aebebc2e476cbc1e11314200d7fe83c7398d6930f1d048e4d3dd2d0e93e3
   comicbook (0.5.0)
   comicbook_source (0.1.0)
+  comicbook_source-opds (0.1.0)
   comicinfo (2.3.0)
   comicinfo-comic_vine (0.3.0) sha256=f825530663ff1f129df843f9bd7e81356ec2316c0bc0a08bb96a62c6d7e8e07b
   comicinfo-grand_comics_database (0.3.0) sha256=410e1c8348eab52eb82239c967dc915a49f483c2330ec9ff0582b3863140b0e5
   comicinfo-local (0.1.0) sha256=d85414668aaf06c608abe437b537abafe4158c202b721cf5e05db54e6e5fd886
   comicinfo-metron (0.3.0) sha256=d8e24eab00bb34749559cea45e483f2c424e27ffedb94e286b46ce8a106e75b8
+  crack (1.0.1) sha256=ff4a10390cd31d66440b7524eb1841874db86201d5b70032028553130b6d4c7e
   diff-lcs (1.6.2) sha256=9ae0d2cba7d4df3075fe8cd8602a8604993efc0dfa934cff568969efb1909962
   erb (6.0.7) sha256=c5ca6dc25b0ef974a44dc8f59fe847577122483b1968a38dec305c60bf91ee92
   ffi (1.17.4) sha256=bcd1642e06f0d16fc9e09ac6d49c3a7298b9789bcb58127302f934e437d60acf
@@ -271,6 +295,7 @@ CHECKSUMS
   ffi (1.17.4-x86_64-darwin) sha256=aa70390523cf3235096cf64962b709b4cfbd5c082a2cb2ae714eb0fe2ccda496
   ffi (1.17.4-x86_64-linux-gnu) sha256=9d3db14c2eae074b382fa9c083fe95aec6e0a1451da249eab096c34002bc752d
   ffi (1.17.4-x86_64-linux-musl) sha256=3fdf9888483de005f8ef8d1cf2d3b20d86626af206cbf780f6a6a12439a9c49e
+  hashdiff (1.3.0) sha256=0b6724b8f3fef3961acc09489b175698ce0b7fd22c9cc5aa559d280cc6b65649
   io-console (0.9.5) sha256=83dd9bbf4c4680416629245b39cd4212eb5f4d9a4ea91804870c1f6b846414d5
   irb (1.19.0) sha256=55ee56acbdd6c9fe06a2e6909f46a24e5c41f45f16906bab04e8049cf46f1d27
   json (3.2.0) sha256=4a4e222a9ee6ffb296ab3171b6b39d85fec83afc4e7b57eee17edf68c74aec87
@@ -315,6 +340,7 @@ CHECKSUMS
   rdoc (8.1.0) sha256=befc37880a5cfd36dcb176c748b5fd5ee39dd3536a75e81824e4972ce230f60a
   regexp_parser (2.13.4) sha256=1d0547814f57e6f00946957bd0ca201bc42f42cfb08eee89df60998aedcd8a3b
   reline (0.7.0) sha256=5b012d8e55dbf9d450f12bde2cf7d15ff546ae80b3f8f3b30e570d431815583d
+  rexml (3.4.4) sha256=19e0a2c3425dfbf2d4fc1189747bdb2f849b6c5e74180401b15734bc97b5d142
   rspec (3.13.2) sha256=206284a08ad798e61f86d7ca3e376718d52c0bc944626b2349266f239f820587
   rspec-core (3.13.7) sha256=c64ff16d9788119805cbc6a3f4b6d87cc22417c2d25976a3330de136896b5469
   rspec-expectations (3.13.6) sha256=bf538ca6d367ff5b0d85a87fdb5c0c6038f2cd1308a0eeba07476caa02d22f35
@@ -345,6 +371,7 @@ CHECKSUMS
   tsort (0.2.0) sha256=9650a793f6859a43b6641671278f79cfead60ac714148aabe4e3f0060480089f
   unicode-display_width (3.3.0) sha256=4b7aa66a4b11db50f6f7e98411215cd0dd10eaecb665d36eec5bcacb3fa0b613
   unicode-emoji (4.3.0) sha256=11c02fa73290378c066bb0562cd4c87d8e1b706fbbe0059ca12746a4244de8ce
+  webmock (4.0.0) sha256=134b1aec44c1b37e5835ce17baf1eb34179d40b870e82c0bb14895a418ae6e7a
 
 BUNDLED WITH
   4.1.1
