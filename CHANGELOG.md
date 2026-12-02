@@ -67,6 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `longbox smart-lists [new NAME QUERY… | show NAME | delete NAME]` and `longbox favorites [add FILE… | remove FILE…]`
 - The organizer keeps a file's extension as written, rather than lowercasing it
 - `Longbox::IssueImages`: an issue's cover (saved in `covers/<fingerprint>.jpg` beside the index, else comicbook's 600 px cover thumbnail), page count, and pages read one at a time, scaled down to a maximum width
+- `Longbox::OPDSServer`: a plain Rack app serving the library as OPDS 1.2 (Atom, `/opds`) and OPDS 2.0 (JSON, `/opds/v2`) with opds-feed: a root navigation feed (Publishers, Series, Lists, Recently Added, Search), paged acquisition feeds for each publisher, series and List, recently added issues and searches in the library's query syntax, an OpenSearch description, file downloads with comic book MIME types, covers, and Page Streaming with the page count and last page read from progress, and pages scaled to `maxWidth`. Issues on an unreachable root are listed without acquisition or Page Streaming links. Optional HTTP Basic auth (`Longbox::OPDSCatalog`, `Longbox::OPDSPublication`)
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`)
 
 ## [0.1.0] - 2026-01-14

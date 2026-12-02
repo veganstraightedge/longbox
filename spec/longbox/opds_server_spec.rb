@@ -1,0 +1,191 @@
+require 'rack/test'
+require 'vips'
+
+RSpec.describe Longbox::OPDSServer do
+  include Rack::Test::Methods
+
+  let(:folder)  { copy_fixture 'libraries/split' }
+  let(:library) { Longbox::Library.new path: File.join(folder, 'laptop'), data_home: temporary_folder }
+  let(:app)     { described_class.new(library:).to_app }
+  let(:saga)    { library.index.find root: 'archive', path: 'Publishers/Image/Saga v01 (2012)/Saga v01 001 (2012).cbz' }
+
+  def atom path
+    get path
+    OPDS::Feed.from_atom last_response.body
+  end
+
+  def json path
+    get path
+    OPDS::Feed.from_json last_response.body
+  end
+
+  before do
+    FileUtils.cp fixture_path('archives/large_pages.cbz'), File.join(folder, 'laptop/Inbox')
+    Longbox::Scanner.new(library:).scan
+  end
+
+  describe 'the root' do
+    it 'redirects / to the OPDS 1.2 catalog' do
+      get '/'
+
+      expect([last_response.status, last_response.location]).to eq [302, '/opds']
+    end
+
+    it 'navigates to publishers, series, Lists, recently added and search, in Atom' do
+      feed = atom '/opds'
+
+      expect(last_response.content_type).to eq OPDS::MediaType::NAVIGATION_FEED
+      expect(feed.navigation.map(&:title)).to eq ['Publishers', 'Series', 'Lists', 'Recently Added', 'Search']
+      expect(feed.search_link.href).to eq '/opds/opensearch.xml'
+    end
+
+    it 'navigates the same in JSON' do
+      feed = json '/opds/v2'
+
+      expect(last_response.content_type).to eq 'application/opds+json'
+      expect(feed.navigation.map(&:href)).to eq %w[/opds/v2/publishers /opds/v2/series /opds/v2/lists /opds/v2/recent
+                                                   /opds/v2/search]
+      expect(feed.search_link.expand(query: 'saga')).to eq '/opds/v2/search?query=saga'
+    end
+  end
+
+  describe 'navigation' do
+    it 'lists publishers' do
+      expect(atom('/opds/publishers').navigation.map(&:title)).to eq ['(no publisher) (1)', 'Image (2)']
+    end
+
+    it 'lists the issues of a publisher' do
+      feed = atom '/opds/publishers/Image'
+
+      expect(last_response.content_type).to eq OPDS::MediaType::ACQUISITION_FEED
+      expect(feed.publications.map(&:title)).to eq ['Big Pages #1', 'Saga #1: Chapter One']
+    end
+
+    it 'lists series, and the issues of one' do
+      series = atom('/opds/series').navigation.find { it.title.start_with? 'Saga' }
+
+      expect(series.title).to eq 'Saga v01 (2012) (1)'
+      expect(atom(series.href).publications.map(&:title)).to eq ['Saga #1: Chapter One']
+    end
+
+    it 'lists Lists, and the issues of one' do
+      FileUtils.mkdir_p File.join(folder, 'laptop/_longbox/lists')
+      list = Longbox::ReadingLists.new(library:).create 'Favorites'
+      list.add saga.reference
+      list.save
+
+      expect(atom('/opds/lists').navigation.map(&:title)).to eq ['Favorites (1)']
+      expect(atom('/opds/lists/favorites').publications.map(&:title)).to eq ['Saga #1: Chapter One']
+    end
+
+    it 'lists recently added issues, newest first' do
+      FileUtils.touch File.join(folder, 'laptop/Inbox/Paper Girls 001 (2015).cbz'), mtime: Time.now + 60
+      Longbox::Scanner.new(library:).scan
+
+      expect(atom('/opds/recent').publications.first.title).to eq 'Paper Girls #1'
+    end
+
+    it 'is not found for a List it does not have' do
+      get '/opds/lists/nothing'
+
+      expect(last_response.status).to eq 404
+    end
+  end
+
+  describe 'search' do
+    it 'describes itself with OpenSearch' do
+      get '/opds/opensearch.xml'
+      description = OPDS::OpenSearchDescription.from_xml last_response.body
+
+      expect(description.atom_url.search_href(terms: 'saga')).to eq '/opds/search?q=saga'
+    end
+
+    it "searches with the library's query syntax" do
+      expect(atom('/opds/search?q=writer%3Avaughan+year%3A2015').publications.map(&:title)).to eq ['Paper Girls #1']
+      expect(json('/opds/v2/search?query=series%3Asaga').publications.map(&:title)).to eq ['Saga #1: Chapter One']
+    end
+  end
+
+  describe 'paging' do
+    before { stub_const 'Longbox::OPDSCatalog::PAGE_SIZE', 2 }
+
+    it 'pages acquisition feeds' do
+      first  = atom '/opds/recent'
+      second = atom first.next_link.href
+
+      expect(first.publications.size).to eq 2
+      expect(first.number_of_items).to eq 3
+      expect(second.publications.size).to eq 1
+      expect(second.next_link).to be_nil
+      expect(second.previous_link.href).to eq '/opds/recent'
+    end
+  end
+
+  describe 'a publication' do
+    let(:publication) { atom('/opds/publishers/Image').publications.find { it.title.start_with? 'Saga' } }
+
+    it 'has its details' do
+      expect([publication.authors.map(&:name), publication.publisher,
+              publication.published]).to eq [['Brian K. Vaughan'], 'Image', '2012']
+    end
+
+    it 'links its file to download, as a comic book zip' do
+      link = publication.acquisition_links.first
+      get link.href
+
+      expect(link.type).to eq 'application/vnd.comicbook+zip'
+      expect(last_response.content_type).to eq 'application/vnd.comicbook+zip'
+      expect(last_response.body.bytesize).to eq saga.size
+    end
+
+    it 'links its cover' do
+      get publication.cover_link.href
+
+      expect(last_response.content_type).to eq 'image/jpeg'
+    end
+
+    it 'streams its pages, with the last page read from progress' do
+      Longbox::Progress.new(library:).record saga, page: 1, pages: 2
+      link = atom('/opds/publishers/Image').publications.find { it.title.start_with? 'Saga' }.page_stream_link
+
+      expect([link.page_stream.count, link.page_stream.last_read]).to eq [2, 1]
+
+      get link.page_href(page_number: 1)
+
+      expect([last_response.status, last_response.content_type]).to eq [200, 'image/png']
+    end
+
+    it 'scales streamed pages to a maximum width' do
+      big = atom('/opds/publishers/Image').publications.find { it.title.start_with? 'Big' }
+      get big.page_stream_link.page_href(page_number: 0, max_width: 300)
+      image = Vips::Image.new_from_buffer last_response.body, ''
+
+      expect([image.width, image.height]).to eq [300, 450]
+    end
+
+    it 'is listed without acquisition or streaming links while its drive is unplugged' do
+      FileUtils.mv File.join(folder, 'drive'), File.join(folder, 'drive-away')
+      # In Atom, an entry without acquisition links reads back as navigation, so this reads the JSON
+      offline = json('/opds/v2/publishers/Image').publications.find { it.title.start_with? 'Saga' }
+
+      expect([offline.acquisition_links, offline.page_stream_link, offline.cover_link]).to eq [[], nil, nil]
+    end
+  end
+
+  describe 'HTTP Basic auth' do
+    let(:app) { described_class.new(library:).to_app user: 'reader', password: 'secret' }
+
+    it 'asks for a user and password' do
+      get '/opds'
+
+      expect(last_response.status).to eq 401
+    end
+
+    it 'serves with them' do
+      basic_authorize 'reader', 'secret'
+      get '/opds'
+
+      expect(last_response.status).to eq 200
+    end
+  end
+end

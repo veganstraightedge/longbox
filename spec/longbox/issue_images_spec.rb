@@ -51,6 +51,12 @@ RSpec.describe Longbox::IssueImages do
     expect(size_of(images.cover.data)).to eq [10, 15]
   end
 
+  it 'has no cover for a comic whose cover it cannot read' do
+    File.write File.join(library.path, 'Inbox/large_pages.cbz'), 'not a zip file'
+
+    expect(images.cover).to be_nil
+  end
+
   it 'has no cover or pages for an issue it cannot reach' do
     FileUtils.mv File.join(library.path, 'Inbox/large_pages.cbz'), File.join(library.path, 'gone.cbz')
 

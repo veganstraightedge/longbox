@@ -31,12 +31,20 @@ module Longbox
     def cover_path = File.join(library.index_folder, COVERS_FOLDER, "#{issue.fingerprint}.jpg")
 
     # The cover as a JPEG Image, or nil when there's no saved cover and the file can't be reached
+    # or its cover read
     def cover
       return Image.new(data: File.binread(cover_path), content_type: JPEG) if File.exist? cover_path
       return nil unless reachable?
 
-      data = comic_book.cover_thumbnail longest_side: COVER_LONGEST_SIDE
+      data = cover_thumbnail
       data && Image.new(data:, content_type: JPEG)
+    end
+
+    # comicbook's cover thumbnail, or nil when it can't be read
+    def cover_thumbnail
+      comic_book.cover_thumbnail longest_side: COVER_LONGEST_SIDE
+    rescue StandardError
+      nil
     end
 
     # How many pages, or nil when the file can't be reached
