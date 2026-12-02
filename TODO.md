@@ -3,11 +3,11 @@
 ## TODO
 
 - Point the Gemfile back at a released comicinfo once `FilenameCleaner` and the new template tokens ship, and require that version in the gemspec
-- Cover thumbnails: `covers/<fingerprint>.jpg` beside the index, longest side 600 px
+- Point the Gemfile back at a released comicbook_source once the source protocol and `FolderSource` ship
+- Cover thumbnails: `covers/<fingerprint>.jpg` beside the index, longest side 600 px, made during scan (`--no-covers` to skip), once comicbook has a cover thumbnail API (no branch or PR for it yet)
+- `covers fetch` and `serve` (later phases of the plan)
+- `sources add` in the CLI (the Ruby API has `Sources#add`), and OPDS sources
 - Notice an unplugged drive coming back (the app's job; the CLI rescans on `scan`)
-- `metadata fetch|apply`, `covers fetch`, `sources`, `serve` (later phases of the plan)
-- Learn a series' publisher from existing `Publishers/` folders when organizing an issue with none, as `auto_publishers.rb` did
-- `doctor` opens every archive to find unreadable ones; that will be slow on a 46k-issue library. Consider a flag, or caching results by fingerprint
 - Read EPUB and `.cba` (needs comicbook support)
 
 ## Decisions to review
@@ -45,3 +45,10 @@
 - CLI: `config KEY VALUE` sets `organize`, `filename_template`, `name`, `inbox_root` and `publishers_root`, beyond the format's `config [KEY [add|remove VALUE…]]`. `config publisher_aliases add CANONICAL ALIAS` / `remove ALIAS` follow `config.rb`
 - CLI output: issue paths, prefixed with the root id when the library has several roots, and marked `(offline)` when the root is unreachable
 - Thor adds a `longbox tree` command of its own (it prints Thor's command tree), and `longbox help`
+- Publisher learning (`PublisherLearner`), for an issue with no publisher when organizing: first the publisher folder already holding a series folder of the same name (ignoring case), learned from indexed paths so it works offline; then a known publisher or alias named in the file name as whole words (so "Image" doesn't match "Imagine"), longest names first. Unlike `auto_publishers.rb`, an unknown `[Bracketed]` name doesn't become a new publisher (FilenameCleaner already reads `[Publisher]` into the issue's publisher)
+- `doctor` works from the index; only `--deep` opens archives, and without it the Unreadable section isn't shown
+- Sources: `_longbox/sources.yml` is `sources: [{name, kind, root}]`, with `kind: folder` only. A relative `root` is relative to the metadata root. `sources search` searches every source (first page of each). `sources download SOURCE ITEM_ID…` downloads to a temporary folder, then imports (so `.cbr` is converted and the library organized) and removes the download
+- Metadata: online sources are asked, and up to 5 matches per source fetched in full into comicinfo-local's cache; the matches shown come from the cache. GCD is always asked (no key needed); Metron and Comic Vine only with keys. `--offline` uses the cache only. Errors from a source become warnings on stderr
+- Metadata apply fills blanks only (`with_blanks_filled_from`), never replacing a value the file has; it defaults to the best match. It goes through a pending edit, applied right away when the drive is reachable. For an issue on an unplugged drive, "blanks" are judged from the index's fields, so the queued edit may set fields the file already has
+- ISSUE arguments: those that are files are issues by path; the rest are joined into one search query
+- Credentials: environment variables win over the file; a credentials file readable by group or others is refused, with the `chmod 600` to run
