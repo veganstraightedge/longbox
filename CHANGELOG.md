@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Longbox::Library#index`: the library's index, in `longbox/<library id>/index.sqlite3` under `$XDG_DATA_HOME` (or `~/.local/share`)
 - `Longbox::Scanner#scan`: brings the index up to date with each reachable content root, reading only files whose size or modified time changed, removing files that are gone, and leaving unreachable roots' issues alone. Skips hidden files and folders, `_longbox*` and `Scripts/`
 - `Longbox::Query`: reads a search query's terms: `field:value`, `field:"quoted value"`, and bare words or "quoted words"
+- `Longbox::Search#issues`: finds issues in the index with a query. Text fields match case-insensitively as substrings, `year`, `number` and `volume` exactly, `artist` any of penciller, inker, colorist and cover artist, `missing:metadata` issues read only from their file names, and bare words the start of a word in any full-text column. Sorted by publisher, series, volume, number (in natural order) and path
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`)
 
 ## [0.1.0] - 2026-01-14
