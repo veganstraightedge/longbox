@@ -11,11 +11,15 @@ require_relative 'longbox/library'
 require_relative 'longbox/metadata_ids'
 require_relative 'longbox/natural_order'
 require_relative 'longbox/query'
+require_relative 'longbox/reading_list'
+require_relative 'longbox/reading_lists'
 require_relative 'longbox/reference'
 require_relative 'longbox/resolver'
 require_relative 'longbox/scanner'
 require_relative 'longbox/search'
 require_relative 'longbox/slug'
+require_relative 'longbox/timestamp'
+require_relative 'longbox/yaml_file'
 
 module Longbox
   class Error < StandardError; end
