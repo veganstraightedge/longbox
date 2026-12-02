@@ -56,4 +56,5 @@ Gem::Specification.new do |spec|
   # Runtime dependencies
   spec.add_dependency 'comicbook', '>= 0.5'
   spec.add_dependency 'comicinfo', '>= 2.3'
+  spec.add_dependency 'sqlite3', '>= 2.10'
 end

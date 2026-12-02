@@ -1,0 +1,192 @@
+require 'fileutils'
+require 'sqlite3'
+
+module Longbox
+  # The SQLite index of a library's issues, with FTS5 full-text search.
+  #
+  # Derived data: it can always be rebuilt by scanning. It outlives unreachable content roots,
+  # so their issues can still be browsed and searched.
+  class Index
+    FILENAME = 'index.sqlite3'.freeze
+
+    SCHEMA = <<~SQL.freeze
+      CREATE TABLE IF NOT EXISTS roots (id TEXT PRIMARY KEY, path TEXT NOT NULL, last_scanned TEXT);
+
+      CREATE TABLE IF NOT EXISTS issues (
+        id INTEGER PRIMARY KEY,
+        root TEXT NOT NULL, path TEXT NOT NULL,
+        size INTEGER NOT NULL, mtime REAL NOT NULL, fingerprint TEXT NOT NULL, format TEXT NOT NULL,
+        metadata_source TEXT NOT NULL,
+        series TEXT, number TEXT, volume INTEGER, year INTEGER, month INTEGER, title TEXT,
+        publisher TEXT, imprint TEXT, writer TEXT, penciller TEXT, inker TEXT, colorist TEXT, letterer TEXT,
+        cover_artist TEXT, editor TEXT, summary TEXT, genre TEXT, tags TEXT, characters TEXT, teams TEXT,
+        story_arc TEXT, web TEXT, page_count INTEGER, manga TEXT, age_rating TEXT,
+        metron TEXT, comic_vine TEXT, gcd TEXT,
+        UNIQUE (root, path)
+      );
+
+      CREATE VIRTUAL TABLE IF NOT EXISTS issues_fts USING fts5(
+        series, title, publisher, writer, penciller, inker, colorist, cover_artist, summary,
+        characters, teams, story_arc, genre, tags, path,
+        content='issues', content_rowid='id'
+      );
+
+      CREATE TRIGGER IF NOT EXISTS issues_fts_insert AFTER INSERT ON issues BEGIN
+        INSERT INTO issues_fts (
+          rowid, series, title, publisher, writer, penciller, inker, colorist, cover_artist, summary,
+          characters, teams, story_arc, genre, tags, path
+        ) VALUES (
+          new.id, new.series, new.title, new.publisher, new.writer, new.penciller, new.inker, new.colorist,
+          new.cover_artist, new.summary, new.characters, new.teams, new.story_arc, new.genre, new.tags, new.path
+        );
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS issues_fts_delete AFTER DELETE ON issues BEGIN
+        INSERT INTO issues_fts (
+          issues_fts, rowid, series, title, publisher, writer, penciller, inker, colorist, cover_artist, summary,
+          characters, teams, story_arc, genre, tags, path
+        ) VALUES (
+          'delete', old.id, old.series, old.title, old.publisher, old.writer, old.penciller, old.inker, old.colorist,
+          old.cover_artist, old.summary, old.characters, old.teams, old.story_arc, old.genre, old.tags, old.path
+        );
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS issues_fts_update AFTER UPDATE ON issues BEGIN
+        INSERT INTO issues_fts (
+          issues_fts, rowid, series, title, publisher, writer, penciller, inker, colorist, cover_artist, summary,
+          characters, teams, story_arc, genre, tags, path
+        ) VALUES (
+          'delete', old.id, old.series, old.title, old.publisher, old.writer, old.penciller, old.inker, old.colorist,
+          old.cover_artist, old.summary, old.characters, old.teams, old.story_arc, old.genre, old.tags, old.path
+        );
+        INSERT INTO issues_fts (
+          rowid, series, title, publisher, writer, penciller, inker, colorist, cover_artist, summary,
+          characters, teams, story_arc, genre, tags, path
+        ) VALUES (
+          new.id, new.series, new.title, new.publisher, new.writer, new.penciller, new.inker, new.colorist,
+          new.cover_artist, new.summary, new.characters, new.teams, new.story_arc, new.genre, new.tags, new.path
+        );
+      END;
+    SQL
+
+    # Every column but id, in the table's order.
+    COLUMNS = (Issue.members - [:id]).freeze
+
+    attr_reader :path
+
+    def initialize path:
+      @path = File.expand_path path
+
+      FileUtils.mkdir_p File.dirname(@path)
+      database.execute_batch SCHEMA
+    end
+
+    def issues
+      select 'SELECT * FROM issues ORDER BY root, path'
+    end
+
+    def find root:, path:
+      select('SELECT * FROM issues WHERE root = ? AND path = ?', [root, path]).first
+    end
+
+    # Adds the issue, or replaces the one at its root and path, keeping that one's id.
+    def save issue
+      columns      = COLUMNS.join ', '
+      placeholders = COLUMNS.map { '?' }.join ', '
+      updates      = COLUMNS.map { "#{it} = excluded.#{it}" }.join ', '
+      values       = COLUMNS.map { issue.to_h.fetch it }
+
+      database.execute <<~SQL, values
+        INSERT INTO issues (#{columns}) VALUES (#{placeholders})
+        ON CONFLICT (root, path) DO UPDATE SET #{updates}
+      SQL
+    end
+
+    def delete root:, path:
+      database.execute 'DELETE FROM issues WHERE root = ? AND path = ?', [root, path]
+    end
+
+    # { path => { mtime:, size: } } for each issue in the root.
+    def files root:
+      rows = database.execute 'SELECT path, size, mtime FROM issues WHERE root = ?', [root]
+
+      rows.to_h { |row| [row['path'], { mtime: row['mtime'], size: row['size'] }] }
+    end
+
+    # The ids of issues matching an FTS5 query.
+    def full_text_ids query
+      rows = database.execute 'SELECT rowid FROM issues_fts WHERE issues_fts MATCH ? ORDER BY rowid', [query]
+
+      rows.map { it['rowid'] }
+    end
+
+    def scanned root:, path:, at:
+      database.execute <<~SQL, [root, path, at]
+        INSERT INTO roots (id, path, last_scanned) VALUES (?, ?, ?)
+        ON CONFLICT (id) DO UPDATE SET path = excluded.path, last_scanned = excluded.last_scanned
+      SQL
+    end
+
+    def roots
+      rows = database.execute 'SELECT id, path, last_scanned FROM roots ORDER BY id'
+
+      rows.map { { id: it['id'], last_scanned: it['last_scanned'], path: it['path'] } }
+    end
+
+    # Issues from a query on the issues table.
+    def select sql, binds = []
+      database.execute(sql, binds).map { issue_from it }
+    end
+
+    def transaction(&) = database.transaction(&)
+
+    def close = database.close
+
+    private
+
+    def database
+      @database ||= SQLite3::Database.new(path, results_as_hash: true)
+    end
+
+    def issue_from row
+      Issue.new(
+        id:              row['id'],
+        root:            row['root'],
+        path:            row['path'],
+        size:            row['size'],
+        mtime:           row['mtime'],
+        fingerprint:     row['fingerprint'],
+        format:          row['format'],
+        metadata_source: row['metadata_source'],
+        series:          row['series'],
+        number:          row['number'],
+        volume:          row['volume'],
+        year:            row['year'],
+        month:           row['month'],
+        title:           row['title'],
+        publisher:       row['publisher'],
+        imprint:         row['imprint'],
+        writer:          row['writer'],
+        penciller:       row['penciller'],
+        inker:           row['inker'],
+        colorist:        row['colorist'],
+        letterer:        row['letterer'],
+        cover_artist:    row['cover_artist'],
+        editor:          row['editor'],
+        summary:         row['summary'],
+        genre:           row['genre'],
+        tags:            row['tags'],
+        characters:      row['characters'],
+        teams:           row['teams'],
+        story_arc:       row['story_arc'],
+        web:             row['web'],
+        page_count:      row['page_count'],
+        manga:           row['manga'],
+        age_rating:      row['age_rating'],
+        metron:          row['metron'],
+        comic_vine:      row['comic_vine'],
+        gcd:             row['gcd']
+      )
+    end
+  end
+end
