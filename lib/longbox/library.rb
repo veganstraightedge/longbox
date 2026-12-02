@@ -21,11 +21,7 @@ module Longbox
     end
 
     # The folder holding this library's index and covers.
-    def index_folder
-      config.save if id.nil?
-
-      File.join data_home, 'longbox', id
-    end
+    def index_folder = File.join(data_home, 'longbox', id)
 
     def index
       @index ||= Index.new path: File.join(index_folder, Index::FILENAME)
@@ -90,8 +86,6 @@ module Longbox
     # Marks each reachable content root other than the metadata root as this library's,
     # and refreshes its backup of _longbox.yml and _longbox/.
     def refresh_content_roots
-      config.save if id.nil?
-
       content_roots.each do |root|
         next unless root.reachable?
         next if root.path == path

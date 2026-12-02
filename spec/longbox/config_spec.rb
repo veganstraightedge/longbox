@@ -30,8 +30,15 @@ RSpec.describe Longbox::Config do
       expect([config.publishers, config.publisher_aliases, config.tags, config.exceptions]).to eq [[], {}, [], []]
     end
 
-    it 'has no id, times or last sync until written' do
-      expect([config.id, config.created, config.updated, config.last_synced]).to eq [nil, nil, nil, nil]
+    it 'has no times or last sync until written' do
+      expect([config.created, config.updated, config.last_synced]).to eq [nil, nil, nil]
+    end
+
+    it "derives its id from the SHA-256 of its folder's absolute path, as a lowercase UUID" do
+      folder = File.expand_path fixture_path('configs/minimal')
+      hex    = Digest::SHA256.hexdigest(folder)[0, 32]
+
+      expect(config.id).to eq [hex[0, 8], hex[8, 4], hex[12, 4], hex[16, 4], hex[20, 12]].join('-')
     end
   end
 
@@ -61,8 +68,8 @@ RSpec.describe Longbox::Config do
       expect([config.inbox_root, config.publishers_root]).to eq %w[main archive]
     end
 
-    it 'drops its sync destination' do
-      expect(config.sync_destination).to be_nil
+    it 'keeps its sync destination' do
+      expect(config.sync_destination).to eq '/Volumes/O1/Longbox'
     end
   end
 
@@ -80,14 +87,22 @@ RSpec.describe Longbox::Config do
       expect(saved['sort_publishers']).to be true
     end
 
-    it 'writes the migrated content roots and drops the sync destination' do
+    it 'writes the migrated content roots, and keeps the sync destination' do
       described_class.new(path:).save
 
       expect(saved.slice('content_roots', 'inbox_root', 'publishers_root', 'sync_destination')).to eq(
-        'content_roots'   => [{ 'id' => 'main', 'path' => '.' }, { 'id' => 'archive', 'path' => '/Volumes/O1/Longbox' }],
-        'inbox_root'      => 'main',
-        'publishers_root' => 'archive'
+        'content_roots'    => [{ 'id' => 'main', 'path' => '.' }, { 'id' => 'archive', 'path' => '/Volumes/O1/Longbox' }],
+        'inbox_root'       => 'main',
+        'publishers_root'  => 'archive',
+        'sync_destination' => '/Volumes/O1/Longbox'
       )
+    end
+
+    it 'does not write when it is only read' do
+      before_bytes = File.binread path
+      described_class.new(path:)
+
+      expect(File.binread(path)).to eq before_bytes
     end
 
     it 'restamps updated and keeps created' do
@@ -98,12 +113,13 @@ RSpec.describe Longbox::Config do
       expect(saved['updated']).not_to eq '2026-12-02T01:00:35Z'
     end
 
-    it 'gives the library a lowercase UUID once' do
+    it 'writes the derived id the first time, and keeps it' do
+      derived = described_class.new(path:).id
       described_class.new(path:).save
       first_id = saved['id']
       described_class.new(path:).save
 
-      expect(first_id).to match(/\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/)
+      expect(first_id).to eq derived
       expect(saved['id']).to eq first_id
     end
 

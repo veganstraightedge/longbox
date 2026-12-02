@@ -1,12 +1,13 @@
 require 'date'
 require 'fileutils'
-require 'securerandom'
+require 'digest'
 require 'yaml'
 
 module Longbox
   # A library's settings, read from its _longbox.yml.
   #
-  # Keys this class doesn't know are kept and written back unchanged.
+  # Keys this class doesn't know are kept and written back unchanged. Reading never writes:
+  # only #save does, for an explicit change to the library's settings.
   class Config
     FILENAME = '_longbox.yml'.freeze
 
@@ -30,7 +31,8 @@ module Longbox
     def updated     = time data[:updated]
     def last_synced = time data[:last_synced]
 
-    def id   = data[:id]
+    # The id written in _longbox.yml, or else the one derived from the metadata root's path
+    def id   = data[:id] || derived_id
     def name = data[:name] || File.basename(File.dirname(path))
 
     def organize? = data.fetch :organize, true
@@ -104,7 +106,7 @@ module Longbox
       data[:version] ||= VERSION
       data[:created] ||= now
       data[:updated]   = now
-      data[:id]      ||= SecureRandom.uuid
+      data[:id]      ||= derived_id
 
       FileUtils.mkdir_p File.dirname(path)
       File.write path, YAML.dump(data.transform_keys(&:to_s))
@@ -121,7 +123,8 @@ module Longbox
     end
 
     # Libraries from Longbox's scripts copied themselves to a drive at sync_destination.
-    # That drive is now the archive content root, where Publishers/ lives.
+    # That drive is now the archive content root, where Publishers/ lives. In memory only:
+    # sync_destination stays (sync.rb still reads it), and nothing is written until a save.
     def migrate_sync_destination
       return if data.key? :content_roots
       return if sync_destination.nil?
@@ -129,8 +132,14 @@ module Longbox
       self.content_roots   = [{ id: DEFAULT_ROOT_ID, path: '.' }, { id: ARCHIVE_ROOT_ID, path: sync_destination }]
       self.inbox_root      = DEFAULT_ROOT_ID
       self.publishers_root = ARCHIVE_ROOT_ID
+    end
 
-      data.delete :sync_destination
+    # The first 32 hex characters of the SHA-256 of the metadata root's absolute path, as a
+    # lowercase UUID, so a library without an id has the same one every time it's opened
+    def derived_id
+      hex = Digest::SHA256.hexdigest(File.dirname(path))[0, 32]
+
+      [hex[0, 8], hex[8, 4], hex[12, 4], hex[16, 4], hex[20, 12]].join '-'
     end
 
     def time value

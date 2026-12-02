@@ -11,7 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Scripts (`script/bootstrap`, `setup`, `test`, `cibuild`, `console`, `update`), RuboCop with the performance, rake and RSpec plugins, Ruby 4.0.10 and its CI workflow
 - `doc/library-format.md`: the library format the gem and Longbox.swift share
 - `Longbox::Config`: a library's `_longbox.yml`, with the format's defaults for every key
-- `Longbox::Config#save`: writes `_longbox.yml`, keeping keys it doesn't know, restamping `updated`, and giving the library its `id` the first time
+- `Longbox::Config#save`: writes `_longbox.yml`, keeping keys it doesn't know, restamping `updated`, and writing the library's `id` the first time. Only explicit settings changes save: opening, scanning, searching, reading and serving never write `_longbox.yml`
+- `Longbox::Config#id`: the `id` in `_longbox.yml`, or else one derived from the metadata root's path (the first 32 hex characters of its SHA-256, as a lowercase UUID), the same every time the library is opened
 - `Longbox::Library`: a metadata root and its content roots (`Longbox::ContentRoot`), each with whether it's reachable
 - `Longbox::Library#init`: writes `_longbox.yml` and makes `Inbox/` and `Publishers/`, learning publishers from folders already there
 - `Longbox::Library#refresh_content_roots`: writes the `_longbox-content.yml` marker into each reachable content root other than the metadata root, and refreshes its `_longbox-backup/`
@@ -73,7 +74,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - OPDS issue URLs use the file's fingerprint (`/opds/issues/<fingerprint>/…`), so they last through rebuilding the index; files sharing a fingerprint are served as the first by root and path
 - Streamed pages are always JPEG, as their Page Streaming links say, and each one streamed is recorded as the issue's reading progress, marking it read on its last page
 - A "Read" facet (All, Read, Unread) on every OPDS acquisition feed, from reading progress (`?read=yes|no`), kept when paging
-- A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`)
+- A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`). In memory only: `sync_destination` is never removed, since `sync.rb` still reads it
 
 ## [0.1.0] - 2026-01-14
 
