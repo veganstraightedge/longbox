@@ -279,18 +279,7 @@ module Longbox
     end
 
     def add_to_list list, files
-      cleaner = library.filename_cleaner
-
-      files.each do |file|
-        absolute = File.expand_path file
-        root     = library.content_roots.find { it.include? absolute }
-        raise Thor::Error, "#{file} isn't in the library" if root.nil?
-
-        relative = root.relative absolute
-        issue    = library.index.find(root: root.id, path: relative) || IssueFile.new(root:, path: relative, cleaner:).issue
-        list.add issue.reference
-      end
-
+      files.each { list.add issue_at(it).reference }
       list.save
     end
 
