@@ -1,0 +1,18 @@
+---
+issues:
+- ref:
+    root: main
+    path: Publishers/Image/Saga v01 (2012)/Saga v01 001 (2012).cbz
+    metron: saga-2012-1
+  page: 2
+  pages: 2
+  read: true
+  updated: '2026-06-03T00:00:00Z'
+- ref:
+    root: main
+    path: Publishers/Image/Saga v01 (2012)/Saga v01 002 (2012).cbz
+    metron: saga-2012-2
+  page: 1
+  pages: 2
+  read: false
+  updated: '2026-06-04T00:00:00Z'

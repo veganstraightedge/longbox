@@ -1,14 +1,19 @@
 plugins:
+  - rubocop-performance
   - rubocop-rake
   - rubocop-rspec
 
 AllCops:
   TargetRubyVersion: 4.0
   NewCops: enable
+  SuggestExtensions: true
 
 Layout/HashAlignment:
   EnforcedHashRocketStyle: table
   EnforcedColonStyle: table
+
+Layout/LineLength:
+  Max: 125
 
 Style/AsciiComments:
   Enabled: false
@@ -21,3 +26,45 @@ Style/FrozenStringLiteralComment:
 
 Style/MethodDefParentheses:
   EnforcedStyle: require_no_parentheses
+
+Style/MixinUsage:
+  Exclude:
+    - script/*
+
+# Ignore metrics rules
+Metrics/AbcSize:
+  Enabled: false
+
+Metrics/BlockLength:
+  Enabled: false
+
+Metrics/ClassLength:
+  Enabled: false
+
+Metrics/CyclomaticComplexity:
+  Enabled: false
+
+Metrics/MethodLength:
+  Enabled: false
+
+Metrics/ModuleLength:
+  Enabled: false
+
+Metrics/ParameterLists:
+  Enabled: false
+
+Metrics/PerceivedComplexity:
+  Enabled: false
+
+# RSpec rules
+RSpec/MultipleExpectations:
+  Enabled: false
+
+RSpec/ExampleLength:
+  Enabled: false
+
+RSpec/NestedGroups:
+  Enabled: false
+
+RSpec/MultipleMemoizedHelpers:
+  Enabled: false

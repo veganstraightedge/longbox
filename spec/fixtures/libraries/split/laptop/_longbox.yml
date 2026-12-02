@@ -1,0 +1,16 @@
+---
+version: 1
+created: '2026-12-01T00:00:00Z'
+updated: '2026-12-01T00:00:00Z'
+id: 0f9e8d7c-6b5a-4f3e-9d2c-1b0a9f8e7d6c
+content_roots:
+- id: main
+  path: "."
+- id: archive
+  path: "../drive"
+- id: offline
+  path: "../unplugged"
+inbox_root: main
+publishers_root: archive
+publishers:
+- Image

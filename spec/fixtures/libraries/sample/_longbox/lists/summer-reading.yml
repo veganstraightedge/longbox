@@ -1,0 +1,15 @@
+---
+name: Summer Reading
+created: '2026-06-01T00:00:00Z'
+updated: '2026-06-02T00:00:00Z'
+items:
+- root: main
+  path: Publishers/Image/Saga v01 (2012)/Saga v01 002 (2012).cbz
+  metron: saga-2012-2
+- root: main
+  path: Inbox/Paper Girls 001 (2015).cbz
+- root: main
+  path: Inbox/Gone 001 (2020).cbz
+  size: 999
+  fingerprint: '0000'
+color: orange
