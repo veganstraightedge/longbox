@@ -120,6 +120,17 @@ module Longbox
       rows.map { it['rowid'] }
     end
 
+    # { [series, volume] => the earliest year } for each series and volume with a year.
+    def first_years
+      rows = database.execute <<~SQL
+        SELECT series, volume, MIN(year) AS year FROM issues
+        WHERE series IS NOT NULL AND year IS NOT NULL
+        GROUP BY series, volume
+      SQL
+
+      rows.to_h { [[it['series'], it['volume']], it['year']] }
+    end
+
     def scanned root:, path:, at:
       database.execute <<~SQL, [root, path, at]
         INSERT INTO roots (id, path, last_scanned) VALUES (?, ?, ?)
