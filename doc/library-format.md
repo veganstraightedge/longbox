@@ -210,6 +210,25 @@ Fields: `series title publisher imprint writer artist` (penciller, inker, colori
 
 Text fields match case-insensitively as substrings; `year number volume` match exactly. Results sort by publisher, series, volume, number (natural order), path.
 
+## Clarifications (resolved while building)
+
+- Hidden entries, `_longbox*` and `Scripts/` are skipped at **any depth** of a content root.
+- `issues.format` is the file extension (`cbz`), not ComicInfo's `Format` element.
+- `issues_fts` is kept in step with `issues` by triggers (insert/update/delete).
+- Issue details: each field is filled independently, in order of preference. `metadata_source` is `comicinfo` whenever a ComicInfo.xml was read.
+- Series folder year: the earliest year among indexed issues with the exact same series and volume.
+- Search: an unknown field is an error; a bare word is an FTS prefix match; `number:` is an exact text match; missing values sort first.
+- `_longbox.yml` writes the loaded keys plus `version`, `created`, `updated`, `id`; defaults are not written out.
+- Sync: the metadata root's content goes to `<destination>/`; other content roots go to `<destination>/<root id>/`. The copy keeps the library id.
+- Pending: one entry per issue and kind (a second edit merges, a second move replaces the destination). An existing destination is a conflict. Applied oldest first, ties by id. An issue that can't be found is a `missing` conflict.
+- Search terms: a word is a field term only when the text before its first colon is ASCII letters (`12:30` is plain text). Each bare word is its own FTS prefix term (all must match). Field text matches use `LIKE` substrings with `%`/`_` escaped. `read:` takes only `yes|no`, `missing:` only `metadata`; anything else is an error.
+- Series from a series folder is used as written (`Sandman, The`), minus trailing ` (yyyy)` and ` v##`.
+- `issues.tags` holds the file name's `@Tags` (e.g. `@Adult`), space-separated.
+- Editing ComicInfo.xml preserves elements the library doesn't model; changed elements are edited in place, new ones appended.
+- Organize keeps the file's extension; a destination already indexed or already planned in the same run is taken (skipped, reported); an issue whose root is offline is skipped and reported; folders left empty by a move are removed.
+- Clean: names that would clash are all left alone and reported.
+- Sync copies a file when it's missing at the destination or its size or modification time (ms) differs, and copies the modification time. `last_synced` is stamped before copying. In the copy's `_longbox.yml` the metadata root is `.` and each other root is `<root id>`. A destination inside the library is refused.
+
 ## CLI (both `longbox` executables)
 
 ```
