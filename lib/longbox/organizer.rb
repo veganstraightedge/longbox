@@ -126,9 +126,10 @@ module Longbox
       FileUtils.mv source, target
       remove_empty_folders File.dirname(source), library.content_root(issue.root)
 
+      moved = IssueFile.new(root: library.content_root(to.root), path: to.path, cleaner: library.filename_cleaner).issue
       library.index.delete root: issue.root, path: issue.path
-      library.index.save IssueFile.new(root: library.content_root(to.root), path: to.path,
-                                       cleaner: library.filename_cleaner).issue
+      library.index.save moved
+      ReferenceUpdater.new(library:).moved from: issue.reference, to: moved.reference
     end
 
     # Removes the folder and its parents while they're empty, stopping at Inbox/ and Publishers/.

@@ -51,6 +51,7 @@ module Longbox
       return :planned if dry_run
 
       File.rename root.absolute(from), root.absolute(to)
+      point_references root, from, to
       :renamed
     end
 
@@ -68,6 +69,14 @@ module Longbox
 
     def cleaner
       @cleaner ||= library.filename_cleaner
+    end
+
+    # Points Lists, favorites and progress at the new name, keeping the indexed issue's other clues
+    def point_references root, from, to
+      indexed  = library.index.find root: root.id, path: from
+      previous = indexed ? indexed.reference : Reference.new(root: root.id, path: from)
+
+      ReferenceUpdater.new(library:).moved from: previous, to: previous.with(path: to)
     end
   end
 end

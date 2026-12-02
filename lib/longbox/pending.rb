@@ -129,6 +129,7 @@ module Longbox
       index.delete root: issue.root, path: issue.path
       updated = IssueFile.new(root:, path:, cleaner: library.filename_cleaner).issue
       index.save updated
+      ReferenceUpdater.new(library:).moved from: issue.reference, to: updated.reference
 
       entries.each do |later|
         next unless later.reference.points_at? issue.reference

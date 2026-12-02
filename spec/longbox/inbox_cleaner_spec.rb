@@ -17,6 +17,15 @@ RSpec.describe Longbox::InboxCleaner do
     expect(Dir.children(inbox).sort).to eq ['Paper Girls 001 (2015).cbz', 'notes.txt', 'saga [Image] 003 (2012).cbz']
   end
 
+  it 'points favorites at the renamed files' do
+    favorites = Longbox::Favorites.new(library:)
+    favorites.add Longbox::Reference.new(root: 'main', path: 'Inbox/saga_003_(2012)_(digital)_[Image].cbz')
+    favorites.save
+    renames
+
+    expect(Longbox::Favorites.new(library:).items.map(&:path)).to include 'Inbox/saga [Image] 003 (2012).cbz'
+  end
+
   it 'cleans comics in folders inside the Inbox' do
     FileUtils.mkdir_p File.join(inbox, 'Saga')
     FileUtils.mv File.join(inbox, 'saga_003_(2012)_(digital)_[Image].cbz'), File.join(inbox, 'Saga', 'Saga_004_(2012).cbz')

@@ -87,6 +87,14 @@ RSpec.describe Longbox::Pending do
       expect(library.index.find(root: 'main', path: paper_girls.path)).to be_nil
     end
 
+    it 'points favorites at the moved file' do
+      Longbox::Favorites.new(library:).tap { it.add paper_girls.reference }.save
+      pending.queue_move paper_girls, destination: destination
+      pending.apply
+
+      expect(Longbox::Favorites.new(library:).items.map(&:path)).to eq [destination.path]
+    end
+
     it 'keeps a conflict when the file changed since it was queued' do
       pending.queue_move paper_girls, destination: destination
       File.write File.join(folder, 'laptop', paper_girls.path), 'changed'

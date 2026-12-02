@@ -28,6 +28,13 @@ RSpec.describe Longbox::Organizer do
       expect(library.index.find(root: 'main', path: 'Inbox/Paper Girls 001 (2015).cbz')).to be_nil
     end
 
+    it 'points Lists and favorites at the moved files' do
+      moves
+      favorites = YAML.safe_load_file library.state_path('favorites.yml')
+
+      expect(favorites['items'].map { it['path'] }).to eq ['Inbox/Paper Girls (2015)/Paper Girls 001 (2015).cbz']
+    end
+
     it 'leaves organized files alone' do
       moves
 
