@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Longbox::Library`: a metadata root and its content roots (`Longbox::ContentRoot`), each with whether it's reachable
 - `Longbox::Library#init`: writes `_longbox.yml` and makes `Inbox/` and `Publishers/`, learning publishers from folders already there
 - `Longbox::Library#refresh_content_roots`: writes the `_longbox-content.yml` marker into each reachable content root other than the metadata root, and refreshes its `_longbox-backup/`
+- `Longbox::Fingerprint`: the SHA-256 of a file's first and last 64 KiB, or of the whole file up to 128 KiB
+- `Longbox::MetadataIds`: the Metron, Comic Vine and GCD issue ids in an issue's web links
+- `Longbox::Slug`: a name made safe for a file name, numbered when it's taken
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`)
 
 ## [0.1.0] - 2026-01-14
