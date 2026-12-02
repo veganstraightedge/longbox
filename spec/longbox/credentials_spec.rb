@@ -20,6 +20,13 @@ RSpec.describe Longbox::Credentials do
     expect(credentials.metron_token).to eq 'metron-from-file'
   end
 
+  it "reads a source's username and password from the credentials file" do
+    credentials = described_class.new environment: {}, path: path
+
+    expect(credentials.source_login("Friend's Longbox")).to eq(password: 'secret', username: 'reader')
+    expect(credentials.source_login('Elsewhere')).to be_nil
+  end
+
   it 'has no keys without either' do
     credentials = described_class.new environment: {}, path: File.join(temporary_folder, 'none.yml')
 

@@ -74,6 +74,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - OPDS issue URLs use the file's fingerprint (`/opds/issues/<fingerprint>/…`), so they last through rebuilding the index; files sharing a fingerprint are served as the first by root and path
 - Streamed pages are always JPEG, as their Page Streaming links say, and each one streamed is recorded as the issue's reading progress, marking it read on its last page
 - A "Read" facet (All, Read, Unread) on every OPDS acquisition feed, from reading progress (`?read=yes|no`), kept when paging
+- `Longbox::Credentials#source_login`: a comic source's username and password, from `sources: {<name>: {username, password}}` in the credentials file
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`). In memory only: `sync_destination` is never removed, since `sync.rb` still reads it
 
 ## [0.1.0] - 2026-01-14
