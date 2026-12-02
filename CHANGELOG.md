@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Longbox::Query`: reads a search query's terms: `field:value`, `field:"quoted value"`, and bare words or "quoted words"
 - `Longbox::Search#issues`: finds issues in the index with a query. Text fields match case-insensitively as substrings, `year`, `number` and `volume` exactly, `artist` any of penciller, inker, colorist and cover artist, `missing:metadata` issues read only from their file names, and bare words the start of a word in any full-text column. Sorted by publisher, series, volume, number (in natural order) and path
 - `Longbox::Catalog`: the publishers (`Longbox::Publisher`) and series (`Longbox::Series`, by publisher, series and volume, with the year of the first issue) of some issues, with their issue counts
+- `Longbox::Reference`: points at an issue with its root, path, size, fingerprint and metadata ids, read from and written to YAML without empty keys; `Longbox::Issue#reference` makes one
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`)
 
 ## [0.1.0] - 2026-01-14

@@ -14,5 +14,10 @@ module Longbox
     :metron, :comic_vine, :gcd
   ) do
     def file_name = File.basename(path)
+
+    # A reference to this issue, for Lists, favorites, progress and pending entries.
+    def reference
+      Reference.new comic_vine:, fingerprint:, gcd:, metron:, path:, root:, size:
+    end
   end
 end
