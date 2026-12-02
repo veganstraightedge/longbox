@@ -129,6 +129,38 @@ RSpec.describe Longbox::CLI do
     expect(File.exist?(File.join(destination, '_longbox.yml'))).to be true
   end
 
+  describe 'metadata' do
+    around do |example|
+      local_root = ENV.fetch('COMICINFO_LOCAL_ROOT', nil)
+      ENV['COMICINFO_LOCAL_ROOT'] = fixture_path('comicinfo-local')
+      example.run
+    ensure
+      ENV['COMICINFO_LOCAL_ROOT'] = local_root
+    end
+
+    let(:saga) { File.join library_path, 'Publishers/Image/Saga v01 (2012)/Saga v01 001 (2012).cbz' }
+
+    it 'fetches matches for an issue by path' do
+      expect(scanned('metadata', 'fetch', saga, '--offline')).to eq <<~TEXT
+        Publishers/Image/Saga v01 (2012)/Saga v01 001 (2012).cbz
+          metron-31660  Saga (2012) #1  Metron, Grand Comics Database · Cover date 2012-03-01
+      TEXT
+    end
+
+    it 'fetches matches for the issues a query finds' do
+      expect(scanned('metadata', 'fetch', 'series:saga', 'number:1', '--offline')).to include 'metron-31660'
+    end
+
+    it 'applies the best match' do
+      expect(scanned('metadata', 'apply', saga, '--offline')).to include 'applied'
+      expect(ComicBook.new(saga).info.editor).to eq 'Eric Stephenson'
+    end
+
+    it 'applies a match by id' do
+      expect(scanned('metadata', 'apply', saga, '--match', 'metron-31660', '--offline')).to include 'applied'
+    end
+  end
+
   describe 'sources' do
     before { Longbox::Sources.new(library: Longbox::Library.new(path: library_path)).add name: 'Shop', kind: 'folder', root: shop }
 

@@ -4,6 +4,7 @@ module Longbox
   # The `longbox` command.
   class CLI < Thor
     DEFAULT_LIBRARY = File.join(Dir.home, 'Movies', 'Longbox').freeze
+    USER_AGENT      = "longbox/#{VERSION} (+https://github.com/veganstraightedge/longbox)".freeze
 
     LIST_KEYS   = %w[exceptions publishers tags].freeze
     ALIASES_KEY = 'publisher_aliases'.freeze
@@ -135,6 +136,28 @@ module Longbox
       end
     end
 
+    desc 'metadata fetch|apply ISSUE…', 'Look issues up (by file or search query), or fill their blanks from a match'
+    method_option :match, type: :string, desc: 'The match to apply (default: the best)'
+    method_option :offline, type: :boolean, desc: 'Use only details already saved by comicinfo-local'
+    def metadata action, *issue_arguments
+      found_issues = issues_from issue_arguments
+      local        = ComicInfo::Local.new
+      metadata     = Metadata.new library:, local:, sources: options[:offline] ? [] : metadata_sources(local)
+
+      found_issues.each do |issue|
+        case action
+        when 'apply' then apply_metadata metadata, issue
+        when 'fetch' then fetch_metadata metadata, issue
+        else
+          raise Thor::Error, "Unknown metadata action: #{action}"
+        end
+      end
+
+      metadata.warnings.uniq.each { warn it }
+    rescue Error => e
+      raise Thor::Error, e.message
+    end
+
     desc 'sources [list | search QUERY… | download SOURCE ITEM_ID…]', 'Comic sources in _longbox/sources.yml'
     def sources action = 'list', *arguments
       sources = Sources.new(library:)
@@ -261,6 +284,60 @@ module Longbox
       when :unreachable then ' (skipped: its drive is unplugged)'
       else ''
       end
+    end
+
+    # The issues at the arguments that are files, and those the rest find as a search query
+    def issues_from arguments
+      files, words = arguments.partition { File.file? it }
+      issues = files.map { issue_at it }
+      issues += Search.new(library:).issues(words) unless words.empty?
+      raise Thor::Error, 'No issues given' if issues.empty?
+
+      issues
+    end
+
+    def issue_at file
+      absolute = File.expand_path file
+      root     = library.content_roots.find { it.include? absolute }
+      raise Thor::Error, "#{file} isn't in the library" if root.nil?
+
+      relative = root.relative absolute
+      library.index.find(root: root.id, path: relative) || IssueFile.new(root:, path: relative,
+                                                                         cleaner: library.filename_cleaner).issue
+    end
+
+    def metadata_sources local
+      credentials = Credentials.new
+      sources     = []
+
+      if credentials.metron_token
+        sources << ComicInfo::Metron.new(token: credentials.metron_token, user_agent: USER_AGENT,
+                                         recorder: local.recorder('metron'))
+      end
+
+      if credentials.comic_vine_api_key
+        sources << ComicInfo::ComicVine.new(api_key: credentials.comic_vine_api_key, user_agent: USER_AGENT,
+                                            recorder: local.recorder('comic_vine'))
+      end
+
+      sources << ComicInfo::GrandComicsDatabase.new(user_agent: USER_AGENT,
+                                                    recorder:   local.recorder('grand_comics_database'))
+    end
+
+    def fetch_metadata metadata, issue
+      puts issue.path
+      matches = metadata.matches issue
+      puts '  No matches' if matches.empty?
+      matches.each { puts "  #{[it.id, it.heading, it.details].compact.join '  '}" }
+    end
+
+    def apply_metadata metadata, issue
+      match_id = options[:match] || metadata.matches(issue).first&.id
+      return puts("#{issue.path}: no match") if match_id.nil?
+
+      results = metadata.apply issue, match_id: match_id
+      puts "#{issue.path}: nothing to fill" if results.empty?
+      results.each { puts "#{issue.path}: #{match_id}: #{it.status}: #{it.message}" }
     end
 
     def download_from_source sources, arguments
