@@ -93,6 +93,18 @@ RSpec.describe Longbox::Organizer do
                                    'drive/Publishers/Image/Paper Girls (2015)/Paper Girls 001 (2015).cbz'))).to be true
     end
 
+    it 'counts a destination as taken when the index has an issue there, even unplugged' do
+      taken = File.join folder, 'drive/Publishers/Image/Paper Girls (2015)/Paper Girls 001 (2015).cbz'
+      FileUtils.mkdir_p File.dirname(taken)
+      FileUtils.cp File.join(folder, 'drive/Publishers/Image/Saga v01 (2012)/Saga v01 001 (2012).cbz'), taken
+      Longbox::Scanner.new(library:).scan
+      FileUtils.mv File.join(folder, 'drive'), File.join(folder, 'drive-away')
+
+      statuses = described_class.new(library:).organize.map { [it.from.path, it.status] }
+
+      expect(statuses).to include ['Inbox/Paper Girls 001 (2015).cbz', :exists]
+    end
+
     it 'queues the move while the drive is unplugged' do
       FileUtils.mv File.join(folder, 'drive'), File.join(folder, 'drive-away')
       move = described_class.new(library:).organize.first

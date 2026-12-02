@@ -90,6 +90,11 @@ module Longbox
 
     def safe(name) = name.tr('/:', '-')
 
+    # Already indexed there, or planned for another issue in this run
+    def taken? to, planned:
+      planned.include?([to.root, to.path]) || !library.index.find(root: to.root, path: to.path).nil?
+    end
+
     def move issue, to, dry_run:, planned:
       source_root      = library.content_root issue.root
       destination_root = library.content_root to.root
@@ -98,10 +103,13 @@ module Longbox
       source = source_root.absolute issue.path
       return :unreachable unless File.exist? source
 
+      return :exists if taken?(to, planned:)
+
       if destination_root.reachable?
-        target = destination_root.absolute to.path
-        return :exists if File.exist?(target) || planned.include?([to.root, to.path])
+        return :exists if File.exist? destination_root.absolute(to.path)
         return :planned if dry_run
+
+        target = destination_root.absolute to.path
 
         move_file(source, target, issue:, to:)
         :moved
