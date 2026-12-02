@@ -57,6 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Longbox::Metadata`: looks issues up through comicinfo-local, after asking each online source and saving what it answers, and applies a match by filling the issue's blanks through a pending edit (written now when the drive is reachable, or once it's back)
 - `longbox metadata fetch|apply ISSUE… [--match ID] [--offline]`: issues by file or search query; Metron and Comic Vine when their keys are set, and the GCD, each saved into comicinfo-local's shared cache; `apply` fills blanks from the best match, or the one given
 - A search word is a field term only when the text before its first colon is ASCII letters, so `12:30` is searched as text
+- Field searches are `LIKE` substring matches, with `%` and `_` in the value matched literally
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`)
 
 ## [0.1.0] - 2026-01-14

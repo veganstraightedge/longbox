@@ -63,6 +63,12 @@ RSpec.describe Longbox::Search do
     expect(found('read:no series:saga volume:1')).to eq ['Saga v01 002 (2012).cbz', 'Saga v01 010 (2013).cbz']
   end
 
+  it 'matches % and _ in field values literally' do
+    expect(found('series:%')).to eq []
+    expect(found('path:saga_003')).to eq ['saga_003_(2012)_(digital)_[Image].cbz']
+    expect(found('path:saga_00_')).to eq []
+  end
+
   it 'finds nothing when nothing matches' do
     expect(found('series:batman')).to eq []
   end

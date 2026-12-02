@@ -58,13 +58,20 @@ module Longbox
     end
 
     def contains column, value
-      ["instr(lower(#{column}), lower(?)) > 0", [value]]
+      ["#{column} LIKE ? ESCAPE '\\'", [like_pattern(value)]]
     end
 
     def contains_any columns, value
-      conditions = columns.map { "instr(lower(#{it}), lower(?)) > 0" }
+      conditions = columns.map { "#{it} LIKE ? ESCAPE '\\'" }
 
-      ["(#{conditions.join ' OR '})", columns.map { value }]
+      ["(#{conditions.join ' OR '})", columns.map { like_pattern value }]
+    end
+
+    # A LIKE pattern matching the value anywhere, with its % and _ matched literally
+    def like_pattern value
+      escaped = value.gsub(/[\\%_]/) { "\\#{it}" }
+
+      "%#{escaped}%"
     end
 
     # Each word must start a word in some full-text column.
