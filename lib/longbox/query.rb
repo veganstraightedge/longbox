@@ -34,7 +34,8 @@ module Longbox
       until scanner.eos?
         scanner.skip(/\s+/)
 
-        if scanner.scan(/(\w+):"([^"]*)"?/) || scanner.scan(/(\w+):(\S+)/)
+        # A field term only when the text before the first colon is ASCII letters, so 12:30 is text
+        if scanner.scan(/([A-Za-z]+):"([^"]*)"?/) || scanner.scan(/([A-Za-z]+):(\S+)/)
           found << Term.new(field: scanner[1].downcase, value: scanner[2])
         elsif scanner.scan(/"([^"]*)"?/) || scanner.scan(/(\S+)/)
           found << Term.new(field: nil, value: scanner[1])

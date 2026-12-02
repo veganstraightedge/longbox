@@ -25,6 +25,10 @@ RSpec.describe Longbox::Query do
     expect(terms("writer:O'Neil")).to eq [{ field: 'writer', value: "O'Neil" }]
   end
 
+  it 'reads a word as a field term only when the text before its first colon is letters' do
+    expect(terms('12:30 v2:x')).to eq [{ field: nil, value: '12:30' }, { field: nil, value: 'v2:x' }]
+  end
+
   it 'joins several arguments' do
     expect(described_class.new(['publisher:Image', 'saga']).terms.size).to eq 2
   end
