@@ -1,0 +1,57 @@
+require 'strscan'
+
+module Longbox
+  # A search query: space-separated terms that must all match.
+  #
+  # A term is `field:value`, `field:"quoted value"`, or a bare word or "quoted words" searched
+  # for in every full-text column.
+  class Query
+    Term = Data.define :field, :value
+
+    FIELDS = %w[
+      arc artist character format genre imprint missing number path publisher read series tag team title volume
+      writer year
+    ].freeze
+
+    def initialize text
+      @text = Array(text).join ' '
+    end
+
+    def terms
+      @terms ||= tokens.map { validated it }
+    end
+
+    def empty? = terms.empty?
+
+    private
+
+    attr_reader :text
+
+    def tokens
+      scanner = StringScanner.new text.strip
+      found   = []
+
+      until scanner.eos?
+        scanner.skip(/\s+/)
+
+        if scanner.scan(/(\w+):"([^"]*)"?/) || scanner.scan(/(\w+):(\S+)/)
+          found << Term.new(field: scanner[1].downcase, value: scanner[2])
+        elsif scanner.scan(/"([^"]*)"?/) || scanner.scan(/(\S+)/)
+          found << Term.new(field: nil, value: scanner[1])
+        end
+      end
+
+      found.reject { it.value.strip.empty? }
+    end
+
+    def validated term
+      return term if term.field.nil?
+
+      raise Error, "Unknown search field: #{term.field}" unless FIELDS.include? term.field
+      raise Error, 'read: is yes or no' if term.field == 'read' && !%w[yes no].include?(term.value.downcase)
+      raise Error, 'missing: is metadata' if term.field == 'missing' && term.value.downcase != 'metadata'
+
+      term
+    end
+  end
+end
