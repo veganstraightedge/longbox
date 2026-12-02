@@ -86,6 +86,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When an issue was added is kept across Longbox's moves and edits, and across another app renaming or moving a file within its root (matched by fingerprint and size). Recently Added sorts by it, newest first, then path
 - Every scan removes the saved covers of files gone from reachable roots, even with `--no-covers`; covers of issues on unreachable roots are kept
 - Scans commit to the index in batches of 200 files
+- `longbox pending` shows each change's id, and `longbox pending apply --force ID` (`Pending#apply(force:)`) applies a change even though its file changed since it was queued; a taken destination is still never overwritten, and a missing issue can't be forced
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`). In memory only: `sync_destination` is never removed, since `sync.rb` still reads it
 
 ## [0.1.0] - 2026-01-14

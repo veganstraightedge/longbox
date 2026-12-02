@@ -157,15 +157,17 @@ module Longbox
       section('Suggested tags', report.suggested_tags, &:itself)
     end
 
-    desc 'pending [apply]', 'Edits and moves queued while a content root was unreachable'
+    desc 'pending [apply [--force ID]]', 'Edits and moves queued while a content root was unreachable'
+    method_option :force, type: :string,
+                          desc: 'apply: apply this change even though its file changed since it was queued (by id)'
     def pending action = nil
       queue   = Pending.new(library:)
       entries = queue.entries
       return puts('Nothing pending') if entries.empty?
 
       case action
-      when nil     then entries.each { puts "#{it.created} #{it.kind} #{it.reference.path}#{pending_detail it}" }
-      when 'apply' then queue.apply.each { puts pending_result(it) }
+      when nil     then entries.each { puts "#{it.id}  #{it.created}  #{it.kind}  #{it.reference.path}#{pending_detail it}" }
+      when 'apply' then apply_pending queue, entries
       else
         raise Thor::Error, "Unknown pending action: #{action}"
       end
@@ -457,6 +459,15 @@ module Longbox
       sources.download(name, item_ids).each do |result|
         puts "#{File.basename result.source} → #{result.path || '-'}#{note result.status}"
       end
+    end
+
+    # Every change, or with --force ID only that one, applied even though its file changed
+    def apply_pending queue, entries
+      forced = options[:force]
+      return queue.apply.each { puts pending_result(it) } if forced.nil?
+
+      entry = entries.find { it.id == forced } || raise(Thor::Error, "No pending change #{forced}")
+      queue.apply(only: [entry], force: [entry.id]).each { puts pending_result(it) }
     end
 
     def pending_result result

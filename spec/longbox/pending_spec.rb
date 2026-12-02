@@ -106,6 +106,22 @@ RSpec.describe Longbox::Pending do
       expect(pending.entries.size).to eq 1
     end
 
+    it 'applies a changed file when forced' do
+      entry = pending.queue_move paper_girls, destination: destination
+      File.binwrite File.join(folder, 'laptop', paper_girls.path),
+                    "#{File.binread(File.join(folder, 'laptop', paper_girls.path))}x"
+
+      expect(pending.apply(force: [entry.id]).map(&:status)).to eq [:applied]
+    end
+
+    it 'never overwrites a taken destination, even when forced' do
+      FileUtils.mkdir_p File.dirname(File.join(folder, 'drive', destination.path))
+      File.write File.join(folder, 'drive', destination.path), 'here already'
+      entry = pending.queue_move paper_girls, destination: destination
+
+      expect(pending.apply(force: [entry.id]).map(&:conflict)).to eq [:exists]
+    end
+
     it 'keeps a conflict when the destination exists' do
       FileUtils.mkdir_p File.dirname(File.join(folder, 'drive', destination.path))
       File.write File.join(folder, 'drive', destination.path), 'here already'

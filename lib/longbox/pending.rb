@@ -47,11 +47,14 @@ module Longbox
     end
 
     # Applies every entry it can (or only these), oldest first, and returns a Result for each.
-    def apply only: nil
+    #
+    # The entries with ids in `force` are applied even when their file changed since they were
+    # queued. A taken destination is still never overwritten, and a missing issue can't be forced.
+    def apply only: nil, force: []
       (only || entries).map(&:path).map do |path|
         # Read again, since applying an earlier entry may have changed this one
         entry  = PendingEntry.new(path:)
-        result = apply_entry entry
+        result = apply_entry entry, forced: force.include?(entry.id)
         entry.delete if result.status == :applied
 
         result
@@ -78,7 +81,7 @@ module Longbox
       entry
     end
 
-    def apply_entry entry
+    def apply_entry entry, forced:
       issue = Resolver.new(index, library:).issue entry.reference
       return Result.new(entry:, status: :conflict, conflict: :missing, message: 'The comic is missing') if issue.nil?
 
@@ -87,7 +90,7 @@ module Longbox
 
       file = root.absolute issue.path
       return Result.new(entry:, status: :conflict, conflict: :missing, message: "#{file} is missing") unless File.exist? file
-      return changed(entry, file) if entry.reference.fingerprint && Fingerprint.new(file).to_s != entry.reference.fingerprint
+      return changed(entry, file) if !forced && changed_since_queued?(entry, file)
 
       if entry.move?
         apply_move entry, issue
@@ -139,6 +142,10 @@ module Longbox
       end
 
       updated
+    end
+
+    def changed_since_queued? entry, file
+      entry.reference.fingerprint && Fingerprint.new(file).to_s != entry.reference.fingerprint
     end
 
     def waiting entry, root

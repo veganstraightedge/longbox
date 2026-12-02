@@ -129,6 +129,29 @@ RSpec.describe Longbox::CLI do
     expect(run('pending', 'apply')).to eq "Nothing pending\n"
   end
 
+  describe 'a pending change whose file changed since' do
+    let(:paper_girls) { File.join library_path, 'Inbox/Paper Girls 001 (2015).cbz' }
+    let!(:entry) do
+      run 'scan'
+      library = Longbox::Library.new path: library_path
+      issue   = library.index.find root: 'main', path: 'Inbox/Paper Girls 001 (2015).cbz'
+      queued  = Longbox::Pending.new(library:).queue_edit issue, changes: { 'Title' => 'One' }
+      File.binwrite paper_girls, "#{File.binread paper_girls}x"
+
+      queued
+    end
+
+    it 'is listed with its id' do
+      expect(run('pending')).to start_with "#{entry.id}  "
+    end
+
+    it 'is a conflict, unless forced by its id' do
+      expect(run('pending', 'apply')).to include 'conflict changed'
+      expect(run('pending', 'apply', '--force', entry.id)).to include 'applied'
+      expect(run('pending')).to eq "Nothing pending\n"
+    end
+  end
+
   it 'syncs' do
     destination = File.join temporary_folder, 'backup'
 
