@@ -1,0 +1,159 @@
+RSpec.describe Longbox::CLI do
+  let(:library_path) { copy_fixture 'libraries/sample' }
+
+  around do |example|
+    data_home = ENV.fetch('XDG_DATA_HOME', nil)
+    ENV['XDG_DATA_HOME'] = temporary_folder
+    example.run
+  ensure
+    ENV['XDG_DATA_HOME'] = data_home
+  end
+
+  def run *arguments, library: library_path
+    output = StringIO.new
+    original = $stdout
+    $stdout = output
+    described_class.start [*arguments, '--library', library]
+    output.string
+  ensure
+    $stdout = original
+  end
+
+  def scanned(*)
+    run 'scan'
+    run(*)
+  end
+
+  it 'prints its version' do
+    expect(run('version')).to eq "#{Longbox::VERSION}\n"
+  end
+
+  it 'makes a library' do
+    folder = File.join temporary_folder, 'Comics'
+
+    expect(run('init', folder)).to include "Made a library in #{folder}"
+    expect(File.exist?(File.join(folder, '_longbox.yml'))).to be true
+  end
+
+  it 'scans' do
+    expect(run('scan')).to eq "Added 6, updated 0, removed 0\n"
+  end
+
+  it 'searches' do
+    expect(scanned('search', 'writer:vaughan',
+                   'number:2')).to eq "Publishers/Image/Saga v01 (2012)/Saga v01 002 (2012).cbz\n"
+  end
+
+  it 'lists issues' do
+    expect(scanned('issues', 'missing:metadata').lines.size).to eq 2
+  end
+
+  it 'lists publishers' do
+    expect(scanned('publishers')).to eq "(no publisher) (1)\nDark Horse (1)\nImage (4)\n"
+  end
+
+  it 'lists series' do
+    expect(scanned('series', 'publisher:image')).to eq "Image: saga (2012), 1 issue\nImage: Saga v01 (2012), 3 issues\n"
+  end
+
+  describe 'lists' do
+    it 'lists the Lists' do
+      expect(run('lists')).to eq "Summer Reading (3)\n"
+    end
+
+    it "shows a List's items, marking missing ones" do
+      expect(scanned('lists', 'show', 'Summer Reading')).to eq <<~TEXT
+        1. Publishers/Image/Saga v01 (2012)/Saga v01 002 (2012).cbz
+        2. Inbox/Paper Girls 001 (2015).cbz
+        3. Inbox/Gone 001 (2020).cbz (missing)
+      TEXT
+    end
+
+    it 'makes, fills, reorders, trims and deletes a List' do
+      run 'scan'
+      run 'lists', 'new', 'Hellboy'
+      run 'lists', 'add', 'Hellboy', File.join(library_path, 'Inbox/Paper Girls 001 (2015).cbz'),
+          File.join(library_path, 'Publishers/Image/Saga v01 (2012)/Saga v01 001 (2012).cbz')
+      run 'lists', 'move', 'Hellboy', '2', '1'
+      run 'lists', 'remove', 'Hellboy', '2'
+
+      expect(run('lists', 'show', 'Hellboy')).to eq "1. Publishers/Image/Saga v01 (2012)/Saga v01 001 (2012).cbz\n"
+
+      run 'lists', 'delete', 'Hellboy'
+
+      expect(run('lists')).to eq "Summer Reading (3)\n"
+    end
+  end
+
+  it 'organizes, with a dry run first' do
+    run 'scan'
+
+    planned = 'Inbox/Paper Girls 001 (2015).cbz → Inbox/Paper Girls (2015)/Paper Girls 001 (2015).cbz (dry run)'
+
+    expect(run('organize', '--dry-run')).to include planned
+    expect(File.exist?(File.join(library_path, 'Inbox/Paper Girls 001 (2015).cbz'))).to be true
+
+    run 'organize'
+
+    expect(File.exist?(File.join(library_path, 'Inbox/Paper Girls (2015)/Paper Girls 001 (2015).cbz'))).to be true
+  end
+
+  it 'imports' do
+    source = File.join temporary_folder, 'Saga 2.cbz'
+    FileUtils.cp fixture_path('archives/with_comicinfo.cbz'), source
+    FileUtils.rm_rf File.join(library_path, 'Publishers/Image')
+
+    expect(run('import', source)).to include 'Publishers/Image/Saga v01 (2012)/Saga v01 002 (2012).cbz'
+  end
+
+  it 'cleans Inbox names' do
+    expect(run('clean')).to include '→ Inbox/saga [Image] 003 (2012).cbz'
+    expect(File.exist?(File.join(library_path, 'Inbox/saga [Image] 003 (2012).cbz'))).to be true
+  end
+
+  it 'checks the library' do
+    expect(scanned('doctor')).to include 'Duplicates', 'Missing ComicInfo.xml', 'Suggested tags'
+  end
+
+  it 'lists and applies pending entries' do
+    expect(run('pending')).to eq "Nothing pending\n"
+    expect(run('pending', 'apply')).to eq "Nothing pending\n"
+  end
+
+  it 'syncs' do
+    destination = File.join temporary_folder, 'backup'
+
+    expect(run('sync', destination)).to include 'Copied'
+    expect(File.exist?(File.join(destination, '_longbox.yml'))).to be true
+  end
+
+  describe 'config' do
+    it 'prints a setting' do
+      expect(run('config', 'publishers')).to eq "Dark Horse\nImage\n"
+    end
+
+    it 'prints aliases' do
+      expect(run('config', 'publisher_aliases')).to eq "Dark Horse:\n  - Dark Horse Comics\nImage:\n  - Image Comics\n"
+    end
+
+    it 'adds and removes list values, sorted' do
+      run 'config', 'publishers', 'add', 'BOOM! Studios', 'Archie Comics'
+      run 'config', 'publishers', 'remove', 'Dark Horse'
+
+      expect(run('config', 'publishers')).to eq "Archie Comics\nBOOM! Studios\nImage\n"
+    end
+
+    it 'adds and removes aliases' do
+      run 'config', 'publisher_aliases', 'add', 'Image', 'Image Comics Inc'
+      run 'config', 'publisher_aliases', 'remove', 'Dark Horse Comics'
+
+      expect(run('config', 'publisher_aliases')).to eq "Image:\n  - Image Comics\n  - Image Comics Inc\n"
+    end
+
+    it 'sets a single value' do
+      run 'config', 'organize', 'false'
+
+      expect(run('config', 'organize')).to eq "false\n"
+    end
+  end
+end

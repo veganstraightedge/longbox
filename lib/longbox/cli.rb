@@ -1,0 +1,347 @@
+require 'thor'
+
+module Longbox
+  # The `longbox` command.
+  class CLI < Thor
+    DEFAULT_LIBRARY = File.join(Dir.home, 'Movies', 'Longbox').freeze
+
+    LIST_KEYS   = %w[exceptions publishers tags].freeze
+    ALIASES_KEY = 'publisher_aliases'.freeze
+    VALUE_KEYS  = %w[filename_template inbox_root name organize publishers_root].freeze
+
+    class_option :library, type: :string, desc: 'The library folder (default: here, $LONGBOX_LIBRARY, ~/Movies/Longbox)'
+
+    def self.exit_on_failure? = true
+
+    desc 'init [PATH]', 'Make a library folder: _longbox.yml, Inbox/ and Publishers/'
+    def init path = nil
+      folder = File.expand_path(path || options[:library] || Dir.pwd)
+      Library.new(path: folder).init
+
+      puts "Made a library in #{folder}"
+    end
+
+    desc 'scan', 'Build or refresh the index'
+    def scan
+      result = Scanner.new(library:).scan
+
+      puts "Added #{result.added}, updated #{result.updated}, removed #{result.removed}"
+      puts "Unreachable: #{result.unreachable.join ', '}" if result.unreachable.any?
+    end
+
+    desc 'search QUERY…', 'Find issues, such as: publisher:Image writer:"Kelly Sue" saga'
+    def search *query
+      print_issues Search.new(library:).issues(query)
+    end
+
+    desc 'issues [QUERY…]', 'List issues'
+    def issues *query
+      print_issues Search.new(library:).issues(query)
+    end
+
+    desc 'publishers [QUERY…]', 'List publishers'
+    def publishers *query
+      Catalog.new(Search.new(library:).issues(query)).publishers.each do |publisher|
+        puts "#{publisher.name || '(no publisher)'} (#{publisher.issue_count})"
+      end
+    end
+
+    desc 'series [QUERY…]', 'List series'
+    def series *query
+      Catalog.new(Search.new(library:).issues(query)).series.each do |series|
+        name   = [series.name, series.volume && format('v%02d', series.volume), series.year && "(#{series.year})"]
+        issues = series.issue_count == 1 ? '1 issue' : "#{series.issue_count} issues"
+
+        puts "#{series.publisher || '(no publisher)'}: #{name.compact.join ' '}, #{issues}"
+      end
+    end
+
+    desc 'lists [new NAME | show NAME | add NAME FILE… | remove NAME INDEX | move NAME FROM TO | delete NAME]', 'Lists'
+    def lists action = nil, name = nil, *arguments
+      lists = ReadingLists.new(library:)
+
+      case action
+      when nil      then lists.all.each { puts "#{it.name} (#{it.items.size})" }
+      when 'add'    then add_to_list find_list(lists, name), arguments
+      when 'delete' then find_list(lists, name).delete
+      when 'move'   then change_list(find_list(lists, name)) { it.move position(arguments[0]), position(arguments[1]) }
+      when 'new'    then lists.create name
+      when 'remove' then change_list(find_list(lists, name)) { it.remove position(arguments[0]) }
+      when 'show'   then show_list find_list(lists, name)
+      else
+        raise Thor::Error, "Unknown lists action: #{action}"
+      end
+    rescue Error => e
+      raise Thor::Error, e.message
+    end
+
+    desc 'organize', 'Rename and move files into Publishers/<Publisher>/<Series>/'
+    method_option :dry_run, type: :boolean, desc: 'Print the moves without making them'
+    def organize
+      Scanner.new(library:).scan
+      moves = Organizer.new(library:).organize(dry_run: options[:dry_run])
+
+      puts 'Nothing to organize' if moves.empty?
+      moves.each { puts "#{it.from.path} → #{it.to.path}#{note it.status}" }
+    rescue Error => e
+      raise Thor::Error, e.message
+    end
+
+    desc 'import FILE…', 'Copy (or move) comics into the Inbox, then organize them'
+    method_option :move, type: :boolean, desc: 'Move the files instead of copying them'
+    def import *files
+      Importer.new(library:).import(files, move: options[:move]).each do |result|
+        puts "#{result.source} → #{result.path || '-'}#{note result.status}"
+      end
+    rescue Error => e
+      raise Thor::Error, e.message
+    end
+
+    desc 'clean', 'Clean the names of the comics in the Inbox'
+    method_option :dry_run, type: :boolean, desc: 'Print the new names without renaming'
+    def clean
+      renames = InboxCleaner.new(library:).clean(dry_run: options[:dry_run])
+
+      puts 'Nothing to clean' if renames.empty?
+      renames.each { puts "#{it.from} → #{it.to}#{note it.status}" }
+      Scanner.new(library:).scan unless options[:dry_run]
+    rescue Error => e
+      raise Thor::Error, e.message
+    end
+
+    desc 'doctor', 'Check for duplicates, missing ComicInfo.xml, non-.cbz files, unreadable archives and junk in names'
+    def doctor
+      report = Doctor.new(library:).report
+
+      section('Duplicates', report.duplicates) { |group| group.map(&:path).join "\n  " }
+      section('Missing ComicInfo.xml', report.missing_metadata, &:path)
+      section('Not .cbz', report.not_cbz, &:path)
+      section('Unreadable', report.unreadable, &:path)
+      section('Suggested tags', report.suggested_tags, &:itself)
+    end
+
+    desc 'pending [apply]', 'Edits and moves queued while a content root was unreachable'
+    def pending action = nil
+      queue   = Pending.new(library:)
+      entries = queue.entries
+      return puts('Nothing pending') if entries.empty?
+
+      case action
+      when nil     then entries.each { puts "#{it.created} #{it.kind} #{it.reference.path}#{pending_detail it}" }
+      when 'apply' then queue.apply.each { puts "#{it.entry.reference.path}: #{it.status}: #{it.message}" }
+      else
+        raise Thor::Error, "Unknown pending action: #{action}"
+      end
+    end
+
+    desc 'sync DESTINATION', 'Back the whole library up to another folder (adds and updates, never deletes)'
+    def sync destination
+      result = Sync.new(library:).sync(destination)
+
+      puts "Copied #{result.copied}, updated #{result.updated}"
+      puts "Unreachable: #{result.unreachable.join ', '}" if result.unreachable.any?
+    rescue Error => e
+      raise Thor::Error, e.message
+    end
+
+    desc 'config [KEY [add|remove VALUE…] | KEY VALUE]', 'Show or change _longbox.yml settings'
+    def config key = nil, action = nil, *values
+      settings = library.config
+      return puts(File.read(settings.path)) if key.nil?
+
+      if action.nil?
+        print_setting settings, key
+      else
+        change_setting settings, key, action, values
+        settings.save
+      end
+    end
+
+    desc 'version', 'Print the version'
+    def version
+      puts VERSION
+    end
+
+    private
+
+    def library
+      @library ||= begin
+        found = Library.new path: library_path
+        raise Thor::Error, "No library at #{found.path}. Make one with: longbox init" unless found.exist?
+
+        found
+      end
+    end
+
+    def library_path
+      return options[:library] if options[:library]
+      return Dir.pwd if File.exist? File.join(Dir.pwd, Config::FILENAME)
+
+      ENV.fetch 'LONGBOX_LIBRARY', DEFAULT_LIBRARY
+    end
+
+    def print_issues issues
+      several_roots = library.content_roots.size > 1
+      reachable     = library.content_roots.select(&:reachable?).map(&:id)
+
+      issues.each do |issue|
+        name    = several_roots ? "#{issue.root}:#{issue.path}" : issue.path
+        offline = reachable.include?(issue.root) ? '' : ' (offline)'
+
+        puts "#{name}#{offline}"
+      end
+    end
+
+    def find_list lists, name
+      lists.find(name.to_s) || raise(Thor::Error, "No List named #{name}")
+    end
+
+    def change_list list
+      yield list
+      list.save
+    end
+
+    # A 1-based position from the command line, as a 0-based index
+    def position text
+      Integer(text) - 1
+    rescue ArgumentError, TypeError
+      raise Thor::Error, "Not a position: #{text}"
+    end
+
+    def add_to_list list, files
+      cleaner = library.filename_cleaner
+
+      files.each do |file|
+        absolute = File.expand_path file
+        root     = library.content_roots.find { it.include? absolute }
+        raise Thor::Error, "#{file} isn't in the library" if root.nil?
+
+        relative = root.relative absolute
+        issue    = library.index.find(root: root.id, path: relative) || IssueFile.new(root:, path: relative, cleaner:).issue
+        list.add issue.reference
+      end
+
+      list.save
+    end
+
+    def show_list list
+      resolver = Resolver.new library.index
+
+      list.items.each.with_index(1) do |reference, number|
+        issue = resolver.issue reference
+
+        puts issue ? "#{number}. #{issue.path}" : "#{number}. #{reference.path} (missing)"
+      end
+    end
+
+    def note status
+      case status
+      when :exists      then ' (skipped: already there)'
+      when :duplicate   then ' (skipped: several files would get this name)'
+      when :missing     then ' (skipped: missing)'
+      when :not_a_comic then ' (skipped: not a comic)'
+      when :planned     then ' (dry run)'
+      when :queued      then ' (queued until its drive is back)'
+      when :unreachable then ' (skipped: its drive is unplugged)'
+      else ''
+      end
+    end
+
+    def pending_detail entry
+      entry.move? ? " → #{entry.destination&.path}" : " #{entry.changes}"
+    end
+
+    def section title, items
+      puts "#{title} (#{items.size})"
+      items.each { puts "  #{yield it}" }
+    end
+
+    def print_setting settings, key
+      case key
+      when 'exceptions'        then puts settings.exceptions
+      when 'filename_template' then puts settings.filename_template
+      when 'id'                then puts settings.id
+      when 'inbox_root'        then puts settings.inbox_root
+      when 'last_synced'       then puts settings.last_synced
+      when 'name'              then puts settings.name
+      when 'organize'          then puts settings.organize?
+      when 'publishers'        then puts settings.publishers
+      when 'publishers_root'   then puts settings.publishers_root
+      when 'tags'              then puts settings.tags
+      when 'version'           then puts settings.version
+      when 'content_roots'
+        settings.content_roots.each { puts "#{it[:id]}: #{it[:path]}" }
+      when 'publisher_aliases'
+        settings.publisher_aliases.each do |canonical, aliases|
+          puts "#{canonical}:"
+          Array(aliases).each { puts "  - #{it}" }
+        end
+      else
+        raise Thor::Error, "Unknown key: #{key}"
+      end
+    end
+
+    def change_setting settings, key, action, values
+      if LIST_KEYS.include? key
+        change_list_setting settings, key, action, values
+      elsif key == ALIASES_KEY
+        change_aliases settings, action, values
+      elsif VALUE_KEYS.include? key
+        set_value settings, key, action
+      else
+        raise Thor::Error, "#{key} can't be changed here"
+      end
+    end
+
+    def change_list_setting settings, key, action, values
+      current = case key
+                when 'exceptions' then settings.exceptions
+                when 'publishers' then settings.publishers
+                when 'tags'       then settings.tags
+                end
+      squished = values.map { it.gsub(/\s+/, ' ').strip }.reject(&:empty?)
+
+      changed = case action
+                when 'add'    then (current + squished).uniq.sort_by(&:downcase)
+                when 'remove' then current - squished
+                else
+                  raise Thor::Error, "Unknown action: #{action} (add or remove)"
+                end
+
+      case key
+      when 'exceptions' then settings.exceptions = changed
+      when 'publishers' then settings.publishers = changed
+      when 'tags'       then settings.tags = changed
+      end
+    end
+
+    def change_aliases settings, action, values
+      aliases = settings.publisher_aliases.transform_values { Array(it).map(&:to_s) }
+
+      case action
+      when 'add'
+        canonical, new_alias = values
+        raise Thor::Error, 'Usage: longbox config publisher_aliases add CANONICAL ALIAS' if new_alias.nil?
+
+        aliases[canonical] = (Array(aliases[canonical]) + [new_alias]).uniq.sort
+      when 'remove'
+        aliases.each_value { it.delete values.first }
+        aliases.reject! { |_canonical, names| names.empty? }
+      else
+        raise Thor::Error, "Unknown action: #{action} (add or remove)"
+      end
+
+      settings.publisher_aliases = aliases.sort.to_h
+    end
+
+    def set_value settings, key, value
+      case key
+      when 'filename_template' then settings.filename_template = value
+      when 'inbox_root'        then settings.inbox_root = value
+      when 'name'              then settings.name = value
+      when 'organize'          then settings.organize = value == 'true'
+      when 'publishers_root'   then settings.publishers_root = value
+      end
+    end
+  end
+end

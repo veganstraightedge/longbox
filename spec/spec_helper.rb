@@ -1,4 +1,5 @@
 require 'longbox'
+require 'longbox/cli'
 require 'fileutils'
 require 'tmpdir'
 
