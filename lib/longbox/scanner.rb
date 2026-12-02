@@ -32,6 +32,8 @@ module Longbox
         end
       end
 
+      remove_gone_covers
+
       Result.new(added: counts[:added], removed: counts[:removed], unreachable:, updated: counts[:updated])
     end
 
@@ -98,6 +100,18 @@ module Longbox
       save_cover issue if covers
 
       known ? :updated : :added
+    end
+
+    # Removes the saved covers of files no longer in the index: gone from reachable roots, since
+    # unreachable roots' issues stay indexed, and so keep theirs
+    def remove_gone_covers
+      folder = File.join library.index_folder, IssueImages::COVERS_FOLDER
+      return unless Dir.exist? folder
+
+      kept = index.fingerprints.to_set { "#{it}.jpg" }
+      Dir.children(folder).each do |name|
+        File.delete File.join(folder, name) if name.end_with?('.jpg') && !kept.include?(name)
+      end
     end
 
     def save_cover issue

@@ -67,6 +67,17 @@ RSpec.describe Longbox::Scanner do
       expect(covers).to eq(index.issues.map { "#{it.fingerprint}.jpg" }.uniq.sort)
     end
 
+    it 'removes the covers of files that are gone, even when not saving covers' do
+      described_class.new(library:).scan
+      gone = index.find(root: 'main', path: 'Inbox/Paper Girls 001 (2015).cbz').fingerprint
+      File.delete File.join(library.path, 'Inbox/Paper Girls 001 (2015).cbz')
+      described_class.new(library:, covers: false).scan
+      covers = Dir.children(File.join(library.index_folder, 'covers'))
+
+      expect(covers).not_to include "#{gone}.jpg"
+      expect(covers.size).to eq index.issues.map(&:fingerprint).uniq.size
+    end
+
     it 'saves no covers when told not to' do
       described_class.new(library:, covers: false).scan
 
@@ -100,6 +111,14 @@ RSpec.describe Longbox::Scanner do
 
       expect(result.unreachable).to eq %w[archive offline]
       expect(library.index.issues.map(&:root)).to eq %w[archive main]
+    end
+
+    it 'keeps the covers of issues on an unplugged drive' do
+      described_class.new(library:).scan
+      FileUtils.mv File.join(folder, 'drive'), File.join(folder, 'unplugged-drive')
+      described_class.new(library:).scan
+
+      expect(Dir.children(File.join(library.index_folder, 'covers')).size).to eq 2
     end
 
     it 'marks and backs up the drive' do

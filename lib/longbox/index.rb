@@ -125,6 +125,11 @@ module Longbox
       rows.map { it['rowid'] }
     end
 
+    # Every indexed file's fingerprint, once each
+    def fingerprints
+      database.execute('SELECT DISTINCT fingerprint FROM issues').map { it['fingerprint'] }
+    end
+
     # { [series, volume] => the earliest year } for each series and volume with a year.
     def first_years
       rows = database.execute <<~SQL
