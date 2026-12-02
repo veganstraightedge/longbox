@@ -43,9 +43,20 @@ RSpec.describe Longbox::Sync do
       .to raise_error Longbox::Error, /inside the library/
   end
 
-  it 'stamps last_synced' do
+  it 'stamps last_synced before copying, so the copy has it too' do
     sync
+    stamped = Longbox::Library.new(path: library.path).config.last_synced
 
-    expect(Longbox::Library.new(path: library.path).config.last_synced).to match(/\A\d{4}-\d\d-\d\dT/)
+    expect(stamped).to match(/\A\d{4}-\d\d-\d\dT/)
+    expect(Longbox::Library.new(path: destination).config.last_synced).to eq stamped
+  end
+
+  it 'leaves a file whose modified time differs by less than a millisecond' do
+    sync
+    copied = File.join destination, 'Inbox/Paper Girls 001 (2015).cbz'
+    mtime  = File.mtime copied
+    File.utime mtime, Time.at(mtime.to_i, (mtime.nsec / 1_000_000 * 1_000_000) + 500, :nsec), copied
+
+    expect(sync.updated).to eq 1 # _longbox.yml, restamped
   end
 end

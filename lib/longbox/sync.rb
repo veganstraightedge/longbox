@@ -8,7 +8,8 @@ module Longbox
   # <destination>/<root id>/. One way, adding and updating only, like `rsync -a` without
   # `--delete`: a file is copied when it's missing or its size or modified time differ, and
   # nothing is ever deleted at the destination. The copy's _longbox.yml lists its content roots
-  # inside it. Stamps last_synced.
+  # inside it. Stamps last_synced before copying, so the copy has it too. Modified times are
+  # compared to the millisecond, and copied.
   class Sync
     Result = Data.define :copied, :updated, :unreachable
 
@@ -24,7 +25,8 @@ module Longbox
       sources = [library.path, *library.content_roots.map(&:path)]
       raise Error, "#{destination} is inside the library" if sources.any? { "#{destination}/".start_with? "#{it}/" }
 
-      library.config.save if library.id.nil?
+      library.config.last_synced = Timestamp.now
+      library.config.save
       copy_folder library.path, destination, counts
 
       library.content_roots.each do |root|
@@ -37,8 +39,6 @@ module Longbox
         end
       end
 
-      library.config.last_synced = Timestamp.now
-      library.config.save
       write_copy_config destination
 
       Result.new(copied: counts[:copied], unreachable:, updated: counts[:updated])
@@ -59,12 +59,15 @@ module Longbox
 
     def copy_file source, target, counts
       exists = File.exist? target
-      return if exists && File.size(target) == File.size(source) && File.mtime(target) == File.mtime(source)
+      return if exists && File.size(target) == File.size(source) && milliseconds(target) == milliseconds(source)
 
       FileUtils.mkdir_p File.dirname(target)
       FileUtils.cp source, target, preserve: true
       counts[exists ? :updated : :copied] += 1
     end
+
+    # A file's modified time in whole milliseconds, as precise as every volume keeps it
+    def milliseconds(path) = (File.mtime(path).to_r * 1000).floor
 
     # The copy's _longbox.yml, with its content roots inside it
     def write_copy_config destination
