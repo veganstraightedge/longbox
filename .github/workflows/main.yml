@@ -23,6 +23,11 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Install unar, which comicbook reads .cbr files with
+        timeout-minutes: 10
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y -o Acquire::Retries=5 -o Acquire::http::Timeout=30 unar
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:

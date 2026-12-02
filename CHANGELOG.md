@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Search for `read:yes` and `read:no`, from reading progress
 - `Longbox::SmartLists` and `Longbox::SmartList`: saved searches in `_longbox/smart-lists/<slug>.yml`, and the issues each matches
 - `Longbox::ComicInfoEdit`: applies changes (element names to values, `""` removing one) to a `ComicInfo.xml`, keeping everything else in it
+- `Longbox::ComicInfoWriter`: writes `ComicInfo.xml` changes into a `.cbz`, `.cb7` or `.cbt` in place, and converts any other format to `.cbz` first, moving the original aside
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`)
 
 ## [0.1.0] - 2026-01-14
