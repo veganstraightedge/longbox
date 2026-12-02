@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Longbox::Resolver#issue`: the indexed issue a reference points at, by a metadata id, then fingerprint and size, then root and path, or `nil` when it's missing
 - `Longbox::ReadingLists` and `Longbox::ReadingList`: Lists in `_longbox/lists/<slug>.yml`: create (named by slug, numbered when taken), find by name or slug, add, remove and move items, save (keeping keys it doesn't know) and delete
 - `Longbox::Favorites`: favorite issues in `_longbox/favorites.yml`
+- `Longbox::Progress`: reading progress in `_longbox/progress/<series-slug>.yml`: the last page viewed, read on reaching the last page or when marked
+- `Longbox::Reference#points_at?`: whether two references point at the same issue
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`)
 
 ## [0.1.0] - 2026-01-14

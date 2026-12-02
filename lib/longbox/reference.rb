@@ -32,5 +32,15 @@ module Longbox
     end
 
     def metadata_ids = { comic_vine:, gcd:, metron: }.compact
+
+    # Whether this and another reference point at the same issue: a metadata id equal,
+    # or fingerprint and size equal, or root and path equal.
+    def points_at? other
+      shared_ids = metadata_ids.keys & other.metadata_ids.keys
+      return true if shared_ids.any? { metadata_ids[it] == other.metadata_ids[it] }
+      return true if fingerprint && size && fingerprint == other.fingerprint && size == other.size
+
+      !root.nil? && !path.nil? && root == other.root && path == other.path
+    end
   end
 end
