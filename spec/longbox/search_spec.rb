@@ -69,6 +69,31 @@ RSpec.describe Longbox::Search do
     expect(found('path:saga_00_')).to eq []
   end
 
+  describe 'exact matches' do
+    it 'matches the whole value, ignoring case' do
+      expect(found('series:=saga number:=1')).to eq ['Saga v01 001 (2012).cbz']
+      expect(found('series:=sag')).to eq []
+    end
+
+    it 'matches a quoted value' do
+      expect(found('title:="chapter two"')).to eq ['Saga v01 002 (2012).cbz']
+    end
+
+    it 'finds issues with no value' do
+      expect(found('title:="" series:=saga')).to eq ['saga_003_(2012)_(digital)_[Image].cbz']
+      expect(found('publisher:=')).to eq ['Paper Girls 001 (2015).cbz']
+    end
+
+    it 'matches any artist' do
+      expect(found('artist:="cliff chiang"')).to eq ['Paper Girls 001 (2015).cbz']
+    end
+
+    it 'matches year, volume and number as without =' do
+      expect(found('year:=2015')).to eq found('year:2015')
+      expect(found('volume:=')).to eq ['Paper Girls 001 (2015).cbz', 'saga_003_(2012)_(digital)_[Image].cbz']
+    end
+  end
+
   it 'finds nothing when nothing matches' do
     expect(found('series:batman')).to eq []
   end

@@ -1,7 +1,8 @@
 module Longbox
   # Finds a library's issues in its index with a Query.
   #
-  # Text fields match case-insensitively as substrings; year, number and volume match exactly.
+  # Text fields match case-insensitively as substrings, or with field:=value the whole value
+  # (field:="" for none); year, number and volume match exactly.
   # A bare term matches the start of a word in any full-text column. Results are sorted by
   # publisher, series, volume, number (in natural order) and path.
   class Search
@@ -35,36 +36,58 @@ module Longbox
       value = term.value
 
       case term.field
-      when nil         then full_text value
-      when 'arc'       then contains 'story_arc', value
-      when 'artist'    then contains_any ARTIST_COLUMNS, value
-      when 'character' then contains 'characters', value
-      when 'format'    then contains 'format', value
-      when 'genre'     then contains 'genre', value
-      when 'imprint'   then contains 'imprint', value
-      when 'missing'   then ['metadata_source = ?', [IssueFile::FILENAME]]
-      when 'number'    then ['number = ?', [value]]
-      when 'path'      then contains 'path', value
-      when 'publisher' then contains 'publisher', value
-      when 'read'      then read value
-      when 'series'    then contains 'series', value
-      when 'tag'       then contains 'tags', value
-      when 'team'      then contains 'teams', value
-      when 'title'     then contains 'title', value
-      when 'volume'    then ['volume = ?', [value.to_i]]
-      when 'writer'    then contains 'writer', value
-      when 'year'      then ['year = ?', [value.to_i]]
+      when nil       then full_text value
+      when 'missing' then ['metadata_source = ?', [IssueFile::FILENAME]]
+      when 'number'  then equals 'number', value
+      when 'read'    then read value
+      when 'volume'  then equals 'volume', value.empty? ? nil : value.to_i
+      when 'year'    then equals 'year', value.empty? ? nil : value.to_i
+      else
+        columns = text_columns term.field
+        term.exact ? matches_any(columns, value) : contains_any(columns, value)
       end
     end
 
-    def contains column, value
-      ["#{column} LIKE ? ESCAPE '\\'", [like_pattern(value)]]
+    def text_columns field
+      case field
+      when 'arc'       then ['story_arc']
+      when 'artist'    then ARTIST_COLUMNS
+      when 'character' then ['characters']
+      when 'format'    then ['format']
+      when 'genre'     then ['genre']
+      when 'imprint'   then ['imprint']
+      when 'path'      then ['path']
+      when 'publisher' then ['publisher']
+      when 'series'    then ['series']
+      when 'tag'       then ['tags']
+      when 'team'      then ['teams']
+      when 'title'     then ['title']
+      when 'writer'    then ['writer']
+      end
+    end
+
+    # Equal, or with no value for nil
+    def equals column, value
+      return ["(#{column} IS NULL OR #{column} = '')", []] if value.nil? || value == ''
+
+      ["#{column} = ?", [value]]
     end
 
     def contains_any columns, value
       conditions = columns.map { "#{it} LIKE ? ESCAPE '\\'" }
 
       ["(#{conditions.join ' OR '})", columns.map { like_pattern value }]
+    end
+
+    # The whole value, ignoring ASCII case, in any of the columns; no value in all of them for ""
+    def matches_any columns, value
+      if value.empty?
+        conditions = columns.map { "(#{it} IS NULL OR #{it} = '')" }
+        return ["(#{conditions.join ' AND '})", []]
+      end
+
+      conditions = columns.map { "lower(#{it}) = lower(?)" }
+      ["(#{conditions.join ' OR '})", columns.map { value }]
     end
 
     # A LIKE pattern matching the value anywhere, with its % and _ matched literally

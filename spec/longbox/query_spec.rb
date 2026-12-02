@@ -1,5 +1,34 @@
 RSpec.describe Longbox::Query do
-  def terms(text) = described_class.new(text).terms.map(&:to_h)
+  def terms(text) = described_class.new(text).terms.map { it.to_h.slice(:field, :value) }
+
+  describe 'exact terms' do
+    def exact(text) = described_class.new(text).terms.map(&:to_h)
+
+    it 'reads field:=value and field:="quoted value"' do
+      expect(exact('series:=Saga writer:="Brian K. Vaughan"')).to eq [
+        { exact: true, field: 'series', value: 'Saga' },
+        { exact: true, field: 'writer', value: 'Brian K. Vaughan' }
+      ]
+    end
+
+    it 'reads field:= and field:="" as no value' do
+      expect(exact('title:= imprint:=""')).to eq [
+        { exact: true, field: 'title', value: '' },
+        { exact: true, field: 'imprint', value: '' }
+      ]
+    end
+
+    it 'reads read:= and missing:= as read: and missing:' do
+      expect(exact('read:=no missing:=metadata')).to eq [
+        { exact: false, field: 'read', value: 'no' },
+        { exact: false, field: 'missing', value: 'metadata' }
+      ]
+    end
+
+    it 'reads other terms as not exact' do
+      expect(exact('series:saga hellboy').map { it[:exact] }).to eq [false, false]
+    end
+  end
 
   it 'reads bare terms' do
     expect(terms('saga vaughan')).to eq [{ field: nil, value: 'saga' }, { field: nil, value: 'vaughan' }]
