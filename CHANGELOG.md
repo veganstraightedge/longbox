@@ -47,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Longbox::Doctor#report`: duplicates (same fingerprint and size), issues without `ComicInfo.xml`, files that aren't `.cbz`, archives that can't be read, and groups in Inbox file names to suggest for `tags`, as `tags.rb` did
 - `Longbox::Sync#sync`: backs the whole library up to another folder, one way, adding and updating only: the metadata root to the destination and each other reachable content root to `<destination>/<root id>/`, so the copy is a library itself. Stamps `last_synced`
 - `exe/longbox` (`Longbox::CLI`, on Thor): `init`, `scan`, `search`, `issues`, `publishers`, `series`, `lists` (`new`, `show`, `add`, `remove`, `move`, `delete`), `organize [--dry-run]`, `import [--move]`, `clean [--dry-run]`, `doctor`, `pending [apply]`, `sync`, `config` and `version`, with `--library PATH` (default: the current folder when it's a library, then `$LONGBOX_LIBRARY`, then `~/Movies/Longbox`)
+- `Longbox::PublisherLearner`: the publisher of an issue with none, from a publisher folder already holding its series folder, or a publisher or alias named in its file name, as `auto_publishers.rb` did
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`)
 
 ## [0.1.0] - 2026-01-14
