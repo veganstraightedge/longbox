@@ -16,7 +16,7 @@
 
 - `.DS_Store` is in `.gitignore`, since commits stage with `git add .`
 - `_longbox.yml` is written with only the keys it was read with, plus `version`, `created`, `updated` and `id` (and anything changed). Defaults such as `organize` and `filename_template` aren't written out, so a library keeps following the defaults until someone sets them
-- `_longbox.yml` is saved only by `init`, `config` changes, metadata of a library being created, and `sync` stamping `last_synced` (per the format). Opening, scanning, searching, organizing, reading and serving never write it; specs check its bytes on a scripts-era library. The organizer doesn't add learned publishers to `publishers` (the format allows it; not done)
+- `_longbox.yml` is saved only by `init`, `config` changes and `sync` stamping `last_synced` (per the format; there's no command for adding a content root yet). Opening, scanning, searching, organizing, reading and serving never write it; specs check its bytes on a scripts-era library. The organizer doesn't add learned publishers to `publishers` (the format allows it; not done)
 - A missing `id` is derived from `File.expand_path` of the metadata root (symlinks not resolved, matching Swift's standardized path), used for the index folder, and written on the first save. Moving or renaming a library folder that has no `id` written gives it a new id, so a new index
 - The FTS5 table is kept in step with `issues` by SQLite triggers in the index (the format lists the tables, not how they're kept in step)
 - The index's `format` column is the file's extension, lowercased, without the dot (`cbz`), not ComicInfo's `Format` element. `format:` in search matches it
