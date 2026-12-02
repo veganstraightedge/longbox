@@ -8,7 +8,7 @@
 - Scale a page to a maximum width in comicbook (`IssueImages` uses ruby-vips directly for that, since `Thumbnail` limits the longest side)
 - `covers fetch` (later phase of the plan)
 - `sources add` in the CLI (the Ruby API has `Sources#add`), and OPDS sources
-- OPDS server: record reading progress from Page Streaming page requests; facets (read/unread, format); per-issue entry documents
+- OPDS server: more facets (format, publisher); per-issue entry documents
 - Notice an unplugged drive coming back (the app's job; the CLI rescans on `scan`)
 - Read `.cba` (needs comicbook support); EPUB comes with comicbook's `longbox-reads` branch
 
@@ -55,9 +55,11 @@
 - ISSUE arguments: those that are files are issues by path; the rest are joined into one search query
 - Credentials: environment variables win over the file; a credentials file readable by group or others is refused, with the `chmod 600` to run
 - Serve: Puma 8.1 (latest; mature, threaded, plain Rack 3 apps) over Falcon, started through `Puma::Launcher` rather than rackup. Defaults to 127.0.0.1:8080 (8080: common, unprivileged, and Komga/Kavita use other ports). `serve` scans first
-- Serve URLs: OPDS 1.2 under `/opds`, 2.0 under `/opds/v2`, issue resources (`file`, `cover`, `pages/<n>`) under `/opds/issues/<index id>/` for both. `/` redirects to `/opds`. Index ids change when the index is rebuilt, so links clients saved can break then
+- Serve URLs: OPDS 1.2 under `/opds`, 2.0 under `/opds/v2`, issue resources (`file`, `cover`, `pages/<n>`) under `/opds/issues/<fingerprint>/` for both, so they last through rebuilding the index. Files sharing a fingerprint (the same comic twice) are served as the first by root and path. `/` redirects to `/opds`
 - Serve feeds: 50 issues a page (`?page=N`); Recently Added is newest modified time first; publisher, series and search feeds use search order; a List keeps its order and leaves out missing items. Series are addressed by `?publisher=&series=&volume=` (blank for none). Publication ids are `urn:longbox:<fingerprint>`; titles are "Series #Number: Title", else the file name
-- Serve links: acquisition is open-access, with MIME types `application/vnd.comicbook+zip`, `application/vnd.comicbook-rar`, `application/x-cb7`, `application/x-cbt`, `application/x-cba`, `application/pdf`, `application/epub+zip`. The cover link is both image and thumbnail, the saved 600 px cover. Page Streaming's type is `image/jpeg`; a page is sent as stored (PNG stays PNG) unless `width` is smaller than it, when it's scaled to that width as a JPEG. `pse:lastRead` is progress's 1-based page, `pse:lastReadDate` its updated time
+- Serve links: acquisition is open-access, with MIME types `application/vnd.comicbook+zip`, `application/vnd.comicbook-rar`, `application/x-cb7`, `application/x-cbt`, `application/x-cba`, `application/pdf`, `application/epub+zip`. The cover link is both image and thumbnail, the saved 600 px cover. Page Streaming's type is `image/jpeg`, and every streamed page is a JPEG: a JPEG page needing no scaling is sent as stored, anything else re-encoded (quality 85), scaled to `width` when it's narrower than the page. Chosen over advertising `image/*`, since `image/jpeg` is what the PSE spec and readers expect. `pse:lastRead` is progress's 1-based page, `pse:lastReadDate` its updated time
+- Serve progress: each GET of a streamed page records it in `_longbox/progress` (page = requested 0-based page + 1, pages = the archive's page count), which marks the issue read on its last page; HEAD requests don't. Readers prefetching pages ahead would move progress ahead too
+- Serve facets: a "Read" facet group (All, Read, Unread) on every acquisition feed, `?read=yes|no`, kept in paging links and reset to page 1 when switched; read issues come from progress, resolved like `read:` in search
 - Serve auth: HTTP Basic on every request when both a user and password are given (`--user`/`--password`, else `LONGBOX_USER`/`LONGBOX_PASSWORD`)
 - In OPDS 1.2, an issue on an unreachable root (no acquisition or Page Streaming link) reads back in opds-feed as a navigation entry, since the reader decides by those links
 - Covers are saved during scan for new or changed issues (not regenerated when one exists); a cover that can't be read is skipped
