@@ -25,7 +25,11 @@ jobs:
           persist-credentials: false
       - name: Install unar and libvips, which comicbook reads .cbr files and makes thumbnails with
         timeout-minutes: 10
+        # The runner's regional mirror (*.ec2.archive.ubuntu.com) sometimes stalls mid-download, so use
+        # the main archive wherever apt points at a regional one (as comicbook's CI does)
         run: |
+          sudo grep -rlE '[a-z0-9-]+\.ec2\.archive\.ubuntu\.com' /etc/apt \
+            | xargs -r sudo sed -i -E 's#[a-z0-9-]+\.ec2\.archive\.ubuntu\.com#archive.ubuntu.com#g'
           sudo apt-get update
           sudo apt-get install -y -o Acquire::Retries=5 -o Acquire::http::Timeout=30 unar libvips-dev
       - name: Set up Ruby
