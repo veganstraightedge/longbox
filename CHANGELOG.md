@@ -77,6 +77,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Longbox::Credentials#source_login`: a comic source's username and password, from `sources: {<name>: {username, password}}` in the credentials file
 - OPDS file links end in the file name (`/opds/issues/<fingerprint>/file/<file name>`), so clients name their downloads after it
 - OPDS catalogs as comic sources (`kind: opds`, `url:` in `_longbox/sources.yml`), through comicbook_source-opds, signing in with the source's username and password from the credentials file
+- `longbox sources add NAME --folder PATH | --opds URL`
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`). In memory only: `sync_destination` is never removed, since `sync.rb` still reads it
 
 ## [0.1.0] - 2026-01-14

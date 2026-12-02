@@ -213,6 +213,23 @@ RSpec.describe Longbox::CLI do
       expect(run('sources', 'list')).to eq "Shop (folder): #{shop}\n"
     end
 
+    it 'adds a folder or an OPDS catalog' do
+      run 'sources', 'add', 'Drive', '--folder', '/Volumes/LongboxSpecNeverMounted/Comics'
+      run 'sources', 'add', 'Friend', '--opds', 'https://longbox.example/opds'
+
+      expect(run('sources', 'list')).to eq <<~TEXT
+        Shop (folder): #{shop}
+        Drive (folder): /Volumes/LongboxSpecNeverMounted/Comics
+        Friend (opds): https://longbox.example/opds
+      TEXT
+    end
+
+    it 'needs a folder or an OPDS URL to add a source' do
+      expect do
+        run('sources', 'add', 'Nothing')
+      end.to raise_error(SystemExit).and output(/--folder PATH or --opds URL/).to_stderr
+    end
+
     it 'searches them' do
       expect(run('sources', 'search', 'paper', 'girls')).to eq "Shop: Paper Girls 001 (2015).cbz\n"
     end

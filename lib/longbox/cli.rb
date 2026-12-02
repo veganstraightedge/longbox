@@ -189,11 +189,15 @@ module Longbox
       raise Thor::Error, e.message
     end
 
-    desc 'sources [list | search QUERY… | download SOURCE ITEM_ID…]', 'Comic sources in _longbox/sources.yml'
+    desc 'sources [list | add NAME --folder PATH | add NAME --opds URL | search QUERY… | download SOURCE ITEM_ID…]',
+         'Comic sources in _longbox/sources.yml (OPDS logins go in ~/.config/longbox/credentials.yml)'
+    method_option :folder, type: :string, desc: 'add: a folder of comic files'
+    method_option :opds, type: :string, desc: 'add: an OPDS catalog URL'
     def sources action = 'list', *arguments
       sources = Sources.new(library:)
 
       case action
+      when 'add'      then add_source sources, arguments.first
       when 'download' then download_from_source sources, arguments
       when 'list'     then sources.all.each { puts "#{it.name} (#{it.kind}): #{it.location}" }
       when 'search'   then sources.search(arguments.join(' ')).each { puts "#{it.source}: #{it.item.id}" }
@@ -395,6 +399,19 @@ module Longbox
       results = metadata.apply issue, match_id: match_id
       puts "#{issue.path}: nothing to fill" if results.empty?
       results.each { puts "#{issue.path}: #{match_id}: #{it.status}: #{it.message}" }
+    end
+
+    def add_source sources, name
+      usage = 'Usage: longbox sources add NAME --folder PATH or --opds URL'
+      raise Thor::Error, usage if name.nil?
+
+      if options[:folder]
+        sources.add name:, kind: Sources::FOLDER, root: File.expand_path(options[:folder])
+      elsif options[:opds]
+        sources.add name:, kind: Sources::OPDS, url: options[:opds]
+      else
+        raise Thor::Error, usage
+      end
     end
 
     def download_from_source sources, arguments
