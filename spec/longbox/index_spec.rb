@@ -67,10 +67,12 @@ RSpec.describe Longbox::Index do
     expect(index.issues).to eq []
   end
 
-  it "lists a root's files with their size and modified time" do
-    index.save saga
+  it "lists a root's files with their size, modified time, fingerprint and when they were added" do
+    index.save saga.with(added: 1_000.0)
 
-    expect(index.files(root: 'main')).to eq(saga.path => { mtime: saga.mtime, size: saga.size })
+    expect(index.files(root: 'main')).to eq(
+      saga.path => { added: 1_000.0, fingerprint: saga.fingerprint, mtime: saga.mtime, size: saga.size }
+    )
     expect(index.files(root: 'archive')).to eq({})
   end
 

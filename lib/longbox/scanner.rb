@@ -64,14 +64,18 @@ module Longbox
     def scan_root root, counts
       known = index.files root: root.id
       found = comic_paths root
+      gone  = known.keys - found
+
+      # A gone file's added time, by fingerprint and size, for when it was only renamed or moved
+      moved_added = gone.to_h { [[known[it][:fingerprint], known[it][:size]], known[it][:added]] }
 
       index.transaction do
         found.each do |path|
-          change = index_file root, path, known[path]
+          change = index_file(root, path, known[path], moved_added:)
           counts[change] += 1 if change
         end
 
-        (known.keys - found).each do |path|
+        gone.each do |path|
           index.delete root: root.id, path: path
           counts[:removed] += 1
         end
@@ -81,7 +85,7 @@ module Longbox
     end
 
     # Reads the file into the index unless it's unchanged. Returns :added, :updated or nil.
-    def index_file root, path, known
+    def index_file root, path, known, moved_added:
       absolute_path = root.absolute path
       size          = File.size absolute_path
       mtime         = File.mtime(absolute_path).to_f
@@ -89,6 +93,7 @@ module Longbox
       return nil if known && known[:size] == size && known[:mtime] == mtime
 
       issue = IssueFile.new(root:, path:, cleaner:).issue
+      issue = issue.with(added: moved_added[[issue.fingerprint, issue.size]]) if known.nil?
       index.save issue
       save_cover issue if covers
 

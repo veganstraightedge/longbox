@@ -109,11 +109,13 @@ module Longbox
       database.execute 'DELETE FROM issues WHERE root = ? AND path = ?', [root, path]
     end
 
-    # { path => { mtime:, size: } } for each issue in the root.
+    # { path => { added:, fingerprint:, mtime:, size: } } for each issue in the root.
     def files root:
-      rows = database.execute 'SELECT path, size, mtime FROM issues WHERE root = ?', [root]
+      rows = database.execute 'SELECT path, size, mtime, added, fingerprint FROM issues WHERE root = ?', [root]
 
-      rows.to_h { |row| [row['path'], { mtime: row['mtime'], size: row['size'] }] }
+      rows.to_h do |row|
+        [row['path'], { added: row['added'], fingerprint: row['fingerprint'], mtime: row['mtime'], size: row['size'] }]
+      end
     end
 
     # The ids of issues matching an FTS5 query.

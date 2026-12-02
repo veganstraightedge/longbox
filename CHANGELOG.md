@@ -83,6 +83,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Files that are the same comic (the same fingerprint) resolve and serve as the first copy by root and path whose file is reachable, else the first (`Longbox::Resolver.new(index, library:)`, `#first_reachable`)
 - Exact search terms: `field:=value` and `field:="quoted value"` match the whole value, ignoring ASCII case; `field:=` or `field:=""` finds issues with no value; `artist:=` matches any of its four columns; `year`, `volume` and `number` match as without `=`; `read:=` and `missing:=` read as `read:` and `missing:`
 - The index keeps when each issue was added (`added`, after `mtime`): when its file was first seen, kept when it's saved again. An index made before gets the column on open, filled from `mtime`
+- When an issue was added is kept across Longbox's moves and edits, and across another app renaming or moving a file within its root (matched by fingerprint and size). Recently Added sorts by it, newest first, then path
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`). In memory only: `sync_destination` is never removed, since `sync.rb` still reads it
 
 ## [0.1.0] - 2026-01-14

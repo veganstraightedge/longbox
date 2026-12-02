@@ -78,11 +78,13 @@ RSpec.describe Longbox::OPDSServer do
       expect(atom('/opds/lists/favorites').publications.map(&:title)).to eq ['Saga #1: Chapter One']
     end
 
-    it 'lists recently added issues, newest first' do
-      FileUtils.touch File.join(folder, 'laptop/Inbox/Paper Girls 001 (2015).cbz'), mtime: Time.now + 60
+    it 'lists recently added issues, newest first, however old their files are' do
+      FileUtils.cp File.join(folder, 'laptop/Inbox/Paper Girls 001 (2015).cbz'),
+                   File.join(folder, 'laptop/Inbox/Paper Girls 002 (2015).cbz')
+      FileUtils.touch File.join(folder, 'laptop/Inbox/Paper Girls 002 (2015).cbz'), mtime: Time.utc(2000)
       Longbox::Scanner.new(library:).scan
 
-      expect(atom('/opds/recent').publications.first.title).to eq 'Paper Girls #1'
+      expect(atom('/opds/recent').publications.first.links.first.href).to end_with 'Paper%20Girls%20002%20%282015%29.cbz'
     end
 
     it 'is not found for a List it does not have' do

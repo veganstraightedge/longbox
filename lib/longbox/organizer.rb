@@ -127,6 +127,7 @@ module Longbox
       remove_empty_folders File.dirname(source), library.content_root(issue.root)
 
       moved = IssueFile.new(root: library.content_root(to.root), path: to.path, cleaner: library.filename_cleaner).issue
+      moved = moved.with(added: issue.added)
       library.index.delete root: issue.root, path: issue.path
       library.index.save moved
       ReferenceUpdater.new(library:).moved from: issue.reference, to: moved.reference

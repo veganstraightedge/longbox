@@ -127,7 +127,7 @@ module Longbox
     # entries for the issue at it.
     def reindex issue, root:, path:
       index.delete root: issue.root, path: issue.path
-      updated = IssueFile.new(root:, path:, cleaner: library.filename_cleaner).issue
+      updated = IssueFile.new(root:, path:, cleaner: library.filename_cleaner).issue.with(added: issue.added)
       index.save updated
       ReferenceUpdater.new(library:).moved from: issue.reference, to: updated.reference
 

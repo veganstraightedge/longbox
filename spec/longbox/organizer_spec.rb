@@ -44,6 +44,13 @@ RSpec.describe Longbox::Organizer do
       expect(moves.map(&:last)).to include 'Inbox/Paper Girls (2015)/Paper Girls 001 (2015).CBZ'
     end
 
+    it 'keeps when each moved issue was added' do
+      added = library.index.find(root: 'main', path: 'Inbox/Paper Girls 001 (2015).cbz').added
+      moves
+
+      expect(library.index.find(root: 'main', path: 'Inbox/Paper Girls (2015)/Paper Girls 001 (2015).cbz').added).to eq added
+    end
+
     it 'leaves organized files alone' do
       moves
 

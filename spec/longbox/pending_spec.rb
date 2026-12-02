@@ -132,6 +132,13 @@ RSpec.describe Longbox::Pending do
       expect(library.index.find(root: 'archive', path: saga.path).title).to eq 'The Beginning'
     end
 
+    it 'keeps when the issue was added' do
+      pending.queue_edit saga, changes: { 'Title' => 'The Beginning' }
+      pending.apply
+
+      expect(library.index.find(root: 'archive', path: saga.path).added).to eq saga.added
+    end
+
     it 'then moves the comic where its new details belong' do
       pending.queue_edit saga, changes: { 'Series' => 'Saga Deluxe' }
       pending.apply

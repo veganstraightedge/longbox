@@ -99,7 +99,7 @@ module Longbox
     end
 
     def recent page:
-      issues = library.index.issues.sort_by { [-it.mtime, it.path] }
+      issues = library.index.issues.sort_by { [-it.added.to_f, it.path] }
 
       acquisition_feed title: 'Recently Added', path: '/recent', issues:, page:
     end

@@ -41,6 +41,16 @@ RSpec.describe Longbox::Scanner do
       expect(index.find(root: 'main', path: 'Inbox/saga_003_(2012)_(digital)_[Image].cbz').series).to eq 'Paper Girls'
     end
 
+    it 'keeps when a file was added when it is renamed or moved in its root by another app' do
+      described_class.new(library:).scan
+      added = index.find(root: 'main', path: 'Inbox/Paper Girls 001 (2015).cbz').added
+      FileUtils.mkdir_p File.join(library.path, 'Elsewhere')
+      File.rename File.join(library.path, 'Inbox/Paper Girls 001 (2015).cbz'), File.join(library.path, 'Elsewhere/PG 1.cbz')
+      described_class.new(library:).scan
+
+      expect(index.find(root: 'main', path: 'Elsewhere/PG 1.cbz').added).to eq added
+    end
+
     it 'removes files that are gone' do
       described_class.new(library:).scan
       File.delete File.join(library.path, 'Inbox/Paper Girls 001 (2015).cbz')
