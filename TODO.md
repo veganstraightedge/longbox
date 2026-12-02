@@ -4,11 +4,13 @@
 
 - Point the Gemfile back at a released comicinfo once `FilenameCleaner` and the new template tokens ship, and require that version in the gemspec
 - Point the Gemfile back at a released comicbook_source once the source protocol and `FolderSource` ship
-- Cover thumbnails: `covers/<fingerprint>.jpg` beside the index, longest side 600 px, made during scan (`--no-covers` to skip), once comicbook has a cover thumbnail API (no branch or PR for it yet)
-- `covers fetch` and `serve` (later phases of the plan)
+- Point the Gemfile back at released comicbook (cover, page count and page reads, EPUB) and opds-feed once they ship
+- Scale a page to a maximum width in comicbook (`IssueImages` uses ruby-vips directly for that, since `Thumbnail` limits the longest side)
+- `covers fetch` (later phase of the plan)
 - `sources add` in the CLI (the Ruby API has `Sources#add`), and OPDS sources
+- OPDS server: record reading progress from Page Streaming page requests; facets (read/unread, format); per-issue entry documents
 - Notice an unplugged drive coming back (the app's job; the CLI rescans on `scan`)
-- Read EPUB and `.cba` (needs comicbook support)
+- Read `.cba` (needs comicbook support); EPUB comes with comicbook's `longbox-reads` branch
 
 ## Decisions to review
 
@@ -52,3 +54,10 @@
 - Metadata apply fills blanks only (`with_blanks_filled_from`), never replacing a value the file has; it defaults to the best match. It goes through a pending edit, applied right away when the drive is reachable. For an issue on an unplugged drive, "blanks" are judged from the index's fields, so the queued edit may set fields the file already has
 - ISSUE arguments: those that are files are issues by path; the rest are joined into one search query
 - Credentials: environment variables win over the file; a credentials file readable by group or others is refused, with the `chmod 600` to run
+- Serve: Puma 8.1 (latest; mature, threaded, plain Rack 3 apps) over Falcon, started through `Puma::Launcher` rather than rackup. Defaults to 127.0.0.1:8080 (8080: common, unprivileged, and Komga/Kavita use other ports). `serve` scans first
+- Serve URLs: OPDS 1.2 under `/opds`, 2.0 under `/opds/v2`, issue resources (`file`, `cover`, `pages/<n>`) under `/opds/issues/<index id>/` for both. `/` redirects to `/opds`. Index ids change when the index is rebuilt, so links clients saved can break then
+- Serve feeds: 50 issues a page (`?page=N`); Recently Added is newest modified time first; publisher, series and search feeds use search order; a List keeps its order and leaves out missing items. Series are addressed by `?publisher=&series=&volume=` (blank for none). Publication ids are `urn:longbox:<fingerprint>`; titles are "Series #Number: Title", else the file name
+- Serve links: acquisition is open-access, with MIME types `application/vnd.comicbook+zip`, `application/vnd.comicbook-rar`, `application/x-cb7`, `application/x-cbt`, `application/x-cba`, `application/pdf`, `application/epub+zip`. The cover link is both image and thumbnail, the saved 600 px cover. Page Streaming's type is `image/jpeg`; a page is sent as stored (PNG stays PNG) unless `width` is smaller than it, when it's scaled to that width as a JPEG. `pse:lastRead` is progress's 1-based page, `pse:lastReadDate` its updated time
+- Serve auth: HTTP Basic on every request when both a user and password are given (`--user`/`--password`, else `LONGBOX_USER`/`LONGBOX_PASSWORD`)
+- In OPDS 1.2, an issue on an unreachable root (no acquisition or Page Streaming link) reads back in opds-feed as a navigation entry, since the reader decides by those links
+- Covers are saved during scan for new or changed issues (not regenerated when one exists); a cover that can't be read is skipped

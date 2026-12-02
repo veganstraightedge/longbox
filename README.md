@@ -16,7 +16,7 @@ gem 'longbox'
 
 ```sh
 longbox init ~/Movies/Longbox
-longbox scan
+longbox scan [--no-covers]
 longbox search publisher:Image writer:"Kelly Sue" read:no
 longbox publishers | series | issues [QUERY…]
 longbox lists [new NAME | show NAME | add NAME FILE… | remove NAME INDEX | move NAME FROM TO | delete NAME]
@@ -26,6 +26,7 @@ longbox clean [--dry-run]
 longbox doctor [--deep]
 longbox metadata fetch|apply ISSUE… [--match ID] [--offline]
 longbox sources [list | search QUERY… | download SOURCE ITEM_ID…]
+longbox serve [--bind 0.0.0.0] [--port 8080] [--user USER --password PASSWORD]
 longbox pending [apply]
 longbox sync /Volumes/Backup/Longbox
 longbox config [KEY [add|remove VALUE…]]
@@ -37,6 +38,8 @@ Every command takes `--library PATH`. Without it, the library is the current fol
 The index lives in `$XDG_DATA_HOME/longbox/<library id>/index.sqlite3` (by default under `~/.local/share`). It's derived from the files, so deleting it only costs a rescan, and it keeps the issues of a content root whose drive is unplugged, so they can still be searched.
 
 `metadata` looks issues up through [comicinfo-local](https://github.com/veganstraightedge/comicinfo-local)'s shared cache, asking Metron and Comic Vine when their keys are set (`METRON_TOKEN`, `COMIC_VINE_API_KEY`, or `metron_token` and `comic_vine_api_key` in `~/.config/longbox/credentials.yml`, mode 600) and the Grand Comics Database. `sources` downloads from the sources in `_longbox/sources.yml`, through [comicbook_source](https://github.com/veganstraightedge/comicbook_source).
+
+`serve` serves the library to OPDS readers such as Panels and Chunky: OPDS 1.2 at `/opds` and OPDS 2.0 at `/opds/v2`, with search, covers and Page Streaming, through [opds-feed](https://github.com/veganstraightedge/opds-feed) on Puma. It listens on 127.0.0.1:8080 unless told otherwise; `--bind 0.0.0.0` serves the LAN, and `--user` and `--password` (or `LONGBOX_USER` and `LONGBOX_PASSWORD`) ask for HTTP Basic auth.
 
 From Ruby:
 
