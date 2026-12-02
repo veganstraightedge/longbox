@@ -133,6 +133,28 @@ module Longbox
       raise Thor::Error, e.message
     end
 
+    desc 'watch DIR', 'Import comics that land in a folder, such as an *arr app\'s completed downloads, once they settle'
+    method_option :move, type: :boolean, desc: 'Move the files instead of copying them'
+    method_option :interval, type: :numeric, default: WatchFolder::DEFAULT_INTERVAL, desc: 'Seconds between looks'
+    method_option :polls, type: :numeric, hide: true, desc: 'Stop after this many looks'
+    def watch folder
+      watcher = WatchFolder.new library:, folder:, move: options[:move]
+
+      puts "Watching #{File.expand_path folder} every #{options[:interval]} seconds (Ctrl-C to stop)"
+      $stdout.flush
+      watcher.run interval: options[:interval], polls: options[:polls] do |results|
+        results.each { puts "#{File.basename it.source} → #{it.path || '-'}#{note it.status}" }
+        $stdout.flush
+      end
+    rescue Error => e
+      raise Thor::Error, e.message
+    end
+
+    desc 'in-progress', 'List the issues being read: past page 1, not read, most recently read first'
+    def in_progress
+      print_issues Progress.new(library:).in_progress
+    end
+
     desc 'clean', 'Clean the names of the comics in the Inbox'
     method_option :dry_run, type: :boolean, desc: 'Print the new names without renaming'
     def clean

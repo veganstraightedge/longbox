@@ -184,6 +184,26 @@ RSpec.describe Longbox::CLI do
     end
   end
 
+  it 'watches a folder, importing what settles there' do
+    folder = temporary_folder
+    FileUtils.cp fixture_path('archives/with_comicinfo.cbz'), File.join(folder, 'Saga v01 002 (2012).cbz')
+    FileUtils.rm_rf File.join(library_path, 'Publishers/Image')
+
+    output = run('watch', folder, '--interval', '0', '--polls', '2')
+
+    expect(output).to include "Watching #{folder}"
+    expect(output).to include 'Saga v01 002 (2012).cbz → Publishers/Image/Saga v01 (2012)/Saga v01 002 (2012).cbz'
+  end
+
+  it 'lists the issues in progress' do
+    run 'scan'
+    library = Longbox::Library.new path: library_path
+    issue   = library.index.find root: 'main', path: 'Inbox/Paper Girls 001 (2015).cbz'
+    Longbox::Progress.new(library:).record issue, page: 2, pages: 5
+
+    expect(run('in-progress')).to eq "Inbox/Paper Girls 001 (2015).cbz\n"
+  end
+
   describe 'smart lists' do
     it 'lists them with their queries' do
       expect(run('smart-lists')).to eq "Unread Image: publisher:Image read:no\n"

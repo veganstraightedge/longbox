@@ -90,6 +90,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Longbox::Progress#in_progress`: the issues being read, past page 1 and not read, most recently read first
 - The index opens in WAL journal mode with a 5-second busy timeout, so a server's reads don't fail while a scan commits
 - `Longbox::WatchFolder`: polls a folder (such as an *arr app's completed-download folder) and imports each comic file once its size is the same two polls running, skipping hidden files and partial downloads (`.part`, `.!qB`, `.tmp`, `.crdownload`)
+- `longbox watch DIR [--move] [--interval SECONDS]` and `longbox in-progress`, and a "Working with *arr apps" section in the README
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`). In memory only: `sync_destination` is never removed, since `sync.rb` still reads it
 
 ## [0.1.0] - 2026-01-14

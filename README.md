@@ -30,6 +30,8 @@ longbox sources [list | search QUERY… | download SOURCE ITEM_ID…]
 longbox serve [--bind 0.0.0.0] [--port 8080] [--user USER --password PASSWORD]
 longbox pending [apply]
 longbox sync /Volumes/Backup/Longbox
+longbox watch ~/Downloads/Comics [--move] [--interval 30]
+longbox in-progress
 longbox config [KEY [add|remove VALUE…]]
 longbox version
 ```
@@ -57,6 +59,18 @@ list.save
 
 Longbox::Organizer.new(library:).organize dry_run: true
 ```
+
+## Working with *arr apps
+
+Longbox depends on no *arr app. To bring in what [Mylar3](https://github.com/mylar3/mylar3) or [Kapowarr](https://github.com/Casvt/Kapowarr) downloads, point their completed-download folder at `longbox watch`:
+
+```sh
+longbox watch /downloads/comics/complete --move
+```
+
+It looks every 30 seconds (`--interval`), and imports each comic file once its size is the same two looks running, so a download still being written isn't taken. Hidden files and partial downloads (`.part`, `.!qB`, `.tmp`, `.crdownload`) are skipped. Imported comics are organized into `Publishers/` like any import. Run it beside the *arr app, for example as a service on the same NAS.
+
+Longbox's OPDS server (`longbox serve`) is there for anything that reads OPDS.
 
 ## Development
 
