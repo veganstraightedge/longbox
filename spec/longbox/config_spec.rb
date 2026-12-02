@@ -61,7 +61,8 @@ RSpec.describe Longbox::Config do
     end
 
     it 'migrates its sync destination to an archive content root' do
-      expect(config.content_roots).to eq [{ id: 'main', path: '.' }, { id: 'archive', path: '/Volumes/O1/Longbox' }]
+      expect(config.content_roots).to eq [{ id: 'main', path: '.' },
+                                          { id: 'archive', path: '/Volumes/LongboxSpecNeverMounted/Longbox' }]
     end
 
     it 'keeps the inbox in the main root and publishers in the archive' do
@@ -69,7 +70,7 @@ RSpec.describe Longbox::Config do
     end
 
     it 'keeps its sync destination' do
-      expect(config.sync_destination).to eq '/Volumes/O1/Longbox'
+      expect(config.sync_destination).to eq '/Volumes/LongboxSpecNeverMounted/Longbox'
     end
   end
 
@@ -91,10 +92,11 @@ RSpec.describe Longbox::Config do
       described_class.new(path:).save
 
       expect(saved.slice('content_roots', 'inbox_root', 'publishers_root', 'sync_destination')).to eq(
-        'content_roots'    => [{ 'id' => 'main', 'path' => '.' }, { 'id' => 'archive', 'path' => '/Volumes/O1/Longbox' }],
+        'content_roots'    => [{ 'id' => 'main', 'path' => '.' },
+                               { 'id' => 'archive', 'path' => '/Volumes/LongboxSpecNeverMounted/Longbox' }],
         'inbox_root'       => 'main',
         'publishers_root'  => 'archive',
-        'sync_destination' => '/Volumes/O1/Longbox'
+        'sync_destination' => '/Volumes/LongboxSpecNeverMounted/Longbox'
       )
     end
 
