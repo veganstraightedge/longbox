@@ -66,6 +66,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Organizing, applying pending entries and cleaning Inbox names point Lists, favorites and progress at the issues they move
 - `longbox smart-lists [new NAME QUERY… | show NAME | delete NAME]` and `longbox favorites [add FILE… | remove FILE…]`
 - The organizer keeps a file's extension as written, rather than lowercasing it
+- `Longbox::IssueImages`: an issue's cover (saved in `covers/<fingerprint>.jpg` beside the index, else comicbook's 600 px cover thumbnail), page count, and pages read one at a time, scaled down to a maximum width
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`)
 
 ## [0.1.0] - 2026-01-14
