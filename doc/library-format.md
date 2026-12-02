@@ -38,7 +38,7 @@ YAML mapping. Unknown keys are preserved on write. `updated` is restamped on eve
 |---|---|---|---|
 | `version` | integer | `1` | Bumped only with a migration |
 | `created`, `updated` | time | now | Existing (from `init.rb`) |
-| `id` | string (UUID, lowercase) | generated on first write | Library identity |
+| `id` | string (UUID, lowercase) | derived from the path (see below) | Library identity |
 | `name` | string | metadata root folder name | |
 | `organize` | boolean | `true` | Keep the library organized |
 | `filename_template` | string | `'{series:sort} v{volume:2} {number:3} ({year})'` | comicinfo `FilenameTemplate` syntax |
@@ -50,9 +50,13 @@ YAML mapping. Unknown keys are preserved on write. `updated` is restamped on eve
 | `tags` | list of strings | `[]` | Existing: junk to strip from filenames |
 | `exceptions` | list of strings | `[]` | Existing: `tags` entries never to strip |
 | `last_synced` | time | | Existing |
-| `sync_destination` | path | | Existing, legacy. See migration |
+| `sync_destination` | path | | Existing, used by `sync.rb`. Read for migration, never removed |
 
-**Migration on load** (in memory; written on the next save): when `content_roots` is missing and `sync_destination` is set, content roots are `[{id: main, path: .}, {id: archive, path: <sync_destination>}]`, `inbox_root: main`, `publishers_root: archive`, and `sync_destination` is removed.
+**Migration on load** (in memory only): when `content_roots` is missing and `sync_destination` is set, content roots are `[{id: main, path: .}, {id: archive, path: <sync_destination>}]`, `inbox_root: main`, `publishers_root: archive`. **`sync_destination` is never removed** (the user's `sync.rb` still reads it).
+
+**Opening, scanning, searching and reading never write `_longbox.yml`.** It's written only by an explicit change to the library's settings (`init`, `config`, adding a content root, publishers learned by organize, `sync` stamping `last_synced`). The migrated keys are written only then.
+
+**Library id when `id` is missing:** derived, not generated: the first 32 hex characters of the SHA-256 of the metadata root's absolute, standardized path, formatted as a lowercase UUID (8-4-4-4-12). It's used for the index location, and it's the value written as `id` on the first write, so the id never changes.
 
 ## Content root marker: `_longbox-content.yml`
 
