@@ -129,6 +129,42 @@ RSpec.describe Longbox::CLI do
     expect(File.exist?(File.join(destination, '_longbox.yml'))).to be true
   end
 
+  describe 'smart lists' do
+    it 'lists them with their queries' do
+      expect(run('smart-lists')).to eq "Unread Image: publisher:Image read:no\n"
+    end
+
+    it 'shows the issues one matches' do
+      expect(scanned('smart-lists', 'show', 'Unread Image').lines.size).to eq 3
+    end
+
+    it 'makes and deletes one' do
+      run 'smart-lists', 'new', 'Vaughan', 'writer:vaughan', 'read:no'
+
+      expect(run('smart-lists')).to include "Vaughan: writer:vaughan read:no\n"
+
+      run 'smart-lists', 'delete', 'Vaughan'
+
+      expect(run('smart-lists')).not_to include 'Vaughan'
+    end
+  end
+
+  describe 'favorites' do
+    let(:saga) { File.join library_path, 'Publishers/Image/Saga v01 (2012)/Saga v01 001 (2012).cbz' }
+
+    it 'lists them' do
+      expect(scanned('favorites')).to eq "Inbox/Paper Girls 001 (2015).cbz\n"
+    end
+
+    it 'adds and removes them' do
+      run 'scan'
+      run 'favorites', 'add', saga
+      run 'favorites', 'remove', File.join(library_path, 'Inbox/Paper Girls 001 (2015).cbz')
+
+      expect(run('favorites')).to eq "Publishers/Image/Saga v01 (2012)/Saga v01 001 (2012).cbz\n"
+    end
+  end
+
   describe 'metadata' do
     around do |example|
       local_root = ENV.fetch('COMICINFO_LOCAL_ROOT', nil)

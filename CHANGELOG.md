@@ -64,6 +64,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sync stamps `last_synced` before copying, and compares modified times to the millisecond
 - `Longbox::ReferenceUpdater#moved`: points Lists, favorites and reading progress at an issue's new place
 - Organizing, applying pending entries and cleaning Inbox names point Lists, favorites and progress at the issues they move
+- `longbox smart-lists [new NAME QUERY… | show NAME | delete NAME]` and `longbox favorites [add FILE… | remove FILE…]`
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`)
 
 ## [0.1.0] - 2026-01-14

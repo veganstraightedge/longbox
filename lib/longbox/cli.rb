@@ -76,6 +76,37 @@ module Longbox
       raise Thor::Error, e.message
     end
 
+    desc 'smart-lists [new NAME QUERY… | show NAME | delete NAME]', 'Smart lists (saved searches)'
+    def smart_lists action = nil, name = nil, *query
+      smart_lists = SmartLists.new(library:)
+
+      case action
+      when nil      then smart_lists.all.each { puts "#{it.name}: #{it.query}" }
+      when 'delete' then find_smart_list(smart_lists, name).delete
+      when 'new'    then smart_lists.create name.to_s, query: query.join(' ')
+      when 'show'   then print_issues find_smart_list(smart_lists, name).issues
+      else
+        raise Thor::Error, "Unknown smart-lists action: #{action}"
+      end
+    rescue Error => e
+      raise Thor::Error, e.message
+    end
+
+    desc 'favorites [add FILE… | remove FILE…]', 'Favorite issues'
+    def favorites action = nil, *files
+      favorites = Favorites.new(library:)
+
+      case action
+      when nil      then show_references favorites.items
+      when 'add'    then files.each { favorites.add issue_at(it).reference }
+      when 'remove' then files.each { |file| remove_favorite favorites, file }
+      else
+        raise Thor::Error, "Unknown favorites action: #{action}"
+      end
+
+      favorites.save if action
+    end
+
     desc 'organize', 'Rename and move files into Publishers/<Publisher>/<Series>/'
     method_option :dry_run, type: :boolean, desc: 'Print the moves without making them'
     def organize
@@ -271,6 +302,29 @@ module Longbox
 
         puts issue ? "#{number}. #{issue.path}" : "#{number}. #{reference.path} (missing)"
       end
+    end
+
+    def show_references references
+      resolver = Resolver.new library.index
+
+      references.each do |reference|
+        issue = resolver.issue reference
+
+        puts issue ? issue.path : "#{reference.path} (missing)"
+      end
+    end
+
+    def find_smart_list smart_lists, name
+      smart_lists.find(name.to_s) || raise(Thor::Error, "No smart list named #{name}")
+    end
+
+    # Removes the favorite pointing at the file's issue
+    def remove_favorite favorites, file
+      reference = issue_at(file).reference
+      favorite  = favorites.items.find { it.points_at? reference }
+      raise Thor::Error, "#{file} isn't a favorite" if favorite.nil?
+
+      favorites.remove favorite
     end
 
     def note status
