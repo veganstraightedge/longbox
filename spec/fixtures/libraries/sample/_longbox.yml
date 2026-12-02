@@ -1,0 +1,16 @@
+---
+version: 1
+created: '2026-12-01T00:00:00Z'
+updated: '2026-12-01T00:00:00Z'
+id: 7c0e5a1e-1d2b-4c3d-8e4f-5a6b7c8d9e0f
+publishers:
+- Dark Horse
+- Image
+publisher_aliases:
+  Dark Horse:
+  - Dark Horse Comics
+  Image:
+  - Image Comics
+tags:
+- "(digital)"
+exceptions: []

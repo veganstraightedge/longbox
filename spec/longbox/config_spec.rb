@@ -39,8 +39,9 @@ RSpec.describe Longbox::Config do
     subject(:config) { described_class.new path: fixture_path('configs/scripts/_longbox.yml') }
 
     it 'reads its rules' do
-      expect([config.publishers, config.tags,
-              config.exceptions]).to eq [['2000 AD', 'Image'], ['(digital)', '{Three}'], ['{Three}']]
+      expect(config.publishers).to eq ['2000 AD', 'Image']
+      expect(config.tags).to eq ['(digital)', '{Three}']
+      expect(config.exceptions).to eq ['{Three}']
     end
 
     it 'reads its publisher aliases' do
@@ -127,18 +128,18 @@ RSpec.describe Longbox::Config do
       config.last_synced = '2026-12-03T00:00:00Z'
       config.save
 
-      expect(saved.slice('publishers', 'tags', 'exceptions', 'publisher_aliases', 'organize', 'filename_template', 'name',
-                         'last_synced'))
-        .to eq(
-          'publishers'        => ['Image', 'Dark Horse'],
-          'tags'              => ['(c2c)'],
-          'exceptions'        => [],
-          'publisher_aliases' => { 'Image' => ['Image Comics'] },
-          'organize'          => false,
-          'filename_template' => '{series} {number:3}',
-          'name'              => 'Comics',
-          'last_synced'       => '2026-12-03T00:00:00Z'
-        )
+      keys = %w[publishers tags exceptions publisher_aliases organize filename_template name last_synced]
+
+      expect(saved.slice(*keys)).to eq(
+        'publishers'        => ['Image', 'Dark Horse'],
+        'tags'              => ['(c2c)'],
+        'exceptions'        => [],
+        'publisher_aliases' => { 'Image' => ['Image Comics'] },
+        'organize'          => false,
+        'filename_template' => '{series} {number:3}',
+        'name'              => 'Comics',
+        'last_synced'       => '2026-12-03T00:00:00Z'
+      )
     end
   end
 end
