@@ -52,6 +52,18 @@ RSpec.describe Longbox::Organizer do
                                 'Publishers/Image/Saga v01 (2012)/Saga v01 010 (2013).cbz']
     end
 
+    it "learns an issue's publisher from the folder its series is already in" do
+      FileUtils.cp File.join(library.path, 'Publishers/Dark Horse/Hellboy - Seed of Destruction v01 (1994)',
+                             'Hellboy - Seed of Destruction v01 001 (1994).cbz'),
+                   File.join(library.path, 'Inbox/Hellboy - Seed of Destruction v01 002 (1994).cbz')
+      Longbox::Scanner.new(library:).scan
+
+      folder = 'Publishers/Dark Horse/Hellboy - Seed of Destruction v01 (1994)'
+
+      expect(moves).to include [:moved, 'Inbox/Hellboy - Seed of Destruction v01 002 (1994).cbz',
+                                "#{folder}/Hellboy - Seed of Destruction v01 002 (1994).cbz"]
+    end
+
     it 'refuses when the library is not kept organized' do
       library.config.organize = false
 

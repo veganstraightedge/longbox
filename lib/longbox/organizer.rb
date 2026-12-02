@@ -9,7 +9,8 @@ module Longbox
   # - The file name is the library's filename_template filled from the issue.
   # - The series folder is the file name without the number token, with the year of the first
   #   issue in that series and volume.
-  # - The publisher is canonicalized through publisher_aliases.
+  # - The publisher is canonicalized through publisher_aliases. An issue with none gets the one
+  #   PublisherLearner finds, if any.
   # - An issue with no series isn't moved, nor is one whose destination exists.
   # - A move into an unreachable root is queued in Pending.
   class Organizer
@@ -46,7 +47,8 @@ module Longbox
     def destination issue
       return nil if issue.series.nil?
 
-      publisher = publisher_names.canonical issue.publisher
+      publisher = publisher_names.canonical(issue.publisher) ||
+                  publisher_learner.publisher(series_folder: series_folder(issue), file_name: issue.file_name)
       named     = issue.with publisher: publisher
       file_name = "#{ComicInfo::FilenameTemplate.new(template).filename(named)}.#{issue.format}"
       folder    = series_folder named
@@ -64,6 +66,10 @@ module Longbox
     attr_reader :library
 
     def template = library.config.filename_template
+
+    def publisher_learner
+      @publisher_learner ||= PublisherLearner.new library:
+    end
 
     def publisher_names
       @publisher_names ||= PublisherNames.new publishers: library.config.publishers,
