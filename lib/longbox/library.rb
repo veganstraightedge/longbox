@@ -64,6 +64,14 @@ module Longbox
                                      tags:              config.tags
     end
 
+    # Where originals go when a comic is converted to .cbz: the Trash (~/.Trash) when there is
+    # one, or else _longbox/originals/.
+    def originals_folder
+      trash = File.join Dir.home, '.Trash'
+
+      File.directory?(trash) && File.writable?(trash) ? trash : state_path('originals')
+    end
+
     # A path inside _longbox/.
     def state_path(*parts) = File.join(path, STATE_FOLDER, *parts)
 
