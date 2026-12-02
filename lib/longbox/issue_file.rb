@@ -52,7 +52,7 @@ module Longbox
         editor:          text(info&.editor),
         summary:         text(info&.summary),
         genre:           text(info&.genres_raw_data),
-        tags:            nil,
+        tags:            tags,
         characters:      text(info&.characters_raw_data),
         teams:           text(info&.teams_raw_data),
         story_arc:       text(info&.story_arcs_raw_data),
@@ -92,6 +92,13 @@ module Longbox
     # Publishers/<Publisher>/<Series folder>/<file>
     def folders
       @folders ||= path.split('/')[0...-1]
+    end
+
+    # The file name's @Tags, such as "@Adult", space-separated
+    def tags
+      found = File.basename(path, '.*').scan(/(?<!\S)@[^\s@]+/)
+
+      found.empty? ? nil : found.join(' ')
     end
 
     def publisher_folder

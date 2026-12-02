@@ -69,6 +69,22 @@ RSpec.describe Longbox::IssueFile do
     end
   end
 
+  describe 'a comic with @Tags in its file name' do
+    it 'keeps them as its tags, space-separated' do
+      folder = temporary_folder
+      FileUtils.cp fixture_path('archives/with_comicinfo.cbz'), File.join(folder, 'Saga v01 004 (2012) @Adult @Mature.cbz')
+      tagged_root = Longbox::ContentRoot.new id: 'main', path: folder
+
+      issue = described_class.new(root: tagged_root, path: 'Saga v01 004 (2012) @Adult @Mature.cbz', cleaner:).issue
+
+      expect(issue.tags).to eq '@Adult @Mature'
+    end
+
+    it 'has no tags without any' do
+      expect(issue_at('Inbox/Paper Girls 001 (2015).cbz').tags).to be_nil
+    end
+  end
+
   describe 'a comic whose ComicInfo.xml leaves things out' do
     it 'fills them from its file name' do
       issue = issue_at 'Inbox/Paper Girls 001 (2015).cbz'
