@@ -83,7 +83,7 @@ module Longbox
 
     # Issues whose progress says they're read, or the rest.
     def read value
-      resolver = Resolver.new library.index
+      resolver = Resolver.new(library.index, library:)
       ids      = Progress.new(library:).read_references.filter_map { resolver.issue(it)&.id }.uniq
       operator = value.casecmp?('yes') ? 'IN' : 'NOT IN'
 

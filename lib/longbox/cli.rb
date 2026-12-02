@@ -327,7 +327,7 @@ module Longbox
     end
 
     def show_list list
-      resolver = Resolver.new library.index
+      resolver = Resolver.new(library.index, library:)
 
       list.items.each.with_index(1) do |reference, number|
         issue = resolver.issue reference
@@ -337,7 +337,7 @@ module Longbox
     end
 
     def show_references references
-      resolver = Resolver.new library.index
+      resolver = Resolver.new(library.index, library:)
 
       references.each do |reference|
         issue = resolver.issue reference

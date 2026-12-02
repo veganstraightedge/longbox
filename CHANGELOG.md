@@ -80,6 +80,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `longbox sources add NAME --folder PATH | --opds URL`, `longbox sources remove NAME`, and `longbox sources browse NAME [GROUP_ID] [--cursor C]` (`Longbox::Sources#remove` and `#browse`): groups, then items, each with its id and title, then the next page's cursor
 - `Longbox::ComicRackList`: ComicRack reading lists (`.cbl`) to and from Lists. Import finds each book by its database id (`cv`, `gcd`, `metron`), else series and number, preferring the same year or volume year, and keeps books it can't find as missing references, reported. Export writes each issue it can find as a Book with Series, Number, Volume (the year its series began), Year and database ids
 - `longbox lists import FILE.cbl [--name NAME]` and `longbox lists export NAME FILE.cbl`, and an interop section on `.cbl` files in `doc/library-format.md`
+- Files that are the same comic (the same fingerprint) resolve and serve as the first copy by root and path whose file is reachable, else the first (`Longbox::Resolver.new(index, library:)`, `#first_reachable`)
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`). In memory only: `sync_destination` is never removed, since `sync.rb` still reads it
 
 ## [0.1.0] - 2026-01-14

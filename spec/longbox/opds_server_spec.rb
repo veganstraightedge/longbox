@@ -157,6 +157,16 @@ RSpec.describe Longbox::OPDSServer do
   describe 'a publication' do
     let(:publication) { atom('/opds/publishers/Image').publications.find { it.title.start_with? 'Saga' } }
 
+    it 'serves the first reachable copy of a file there are several of' do
+      FileUtils.cp File.join(folder, 'drive', saga.path), File.join(folder, 'laptop/Inbox/Saga copy.cbz')
+      Longbox::Scanner.new(library:).scan
+      FileUtils.mv File.join(folder, 'drive'), File.join(folder, 'drive-away')
+      get "/opds/issues/#{saga.fingerprint}/file"
+
+      expect(last_response.status).to eq 200
+      expect(last_response.headers['content-disposition']).to include 'Saga copy.cbz'
+    end
+
     it "is addressed by its file's fingerprint, so its links last through rebuilding the index" do
       href = publication.acquisition_links.first.href
       File.delete library.index.path

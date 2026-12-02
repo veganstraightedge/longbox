@@ -79,7 +79,7 @@ module Longbox
     end
 
     def apply_entry entry
-      issue = Resolver.new(index).issue entry.reference
+      issue = Resolver.new(index, library:).issue entry.reference
       return Result.new(entry:, status: :conflict, conflict: :missing, message: 'The comic is missing') if issue.nil?
 
       root = library.content_root issue.root

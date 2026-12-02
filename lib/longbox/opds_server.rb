@@ -109,12 +109,12 @@ module Longbox
     end
 
     # The issue with this fingerprint. Files with the same fingerprint are the same comic, so the
-    # first by root and path stands for them all.
+    # first reachable copy by root and path (else the first) stands for them all.
     def issue fingerprint
-      sql   = 'SELECT * FROM issues WHERE fingerprint = ? ORDER BY root, path LIMIT 1'
       # A request path is binary, and SQLite binds a binary string as a BLOB, which no TEXT equals
-      text  = fingerprint.downcase.encode Encoding::UTF_8
-      found = library.index.select(sql, [text]).first
+      text   = fingerprint.downcase.encode Encoding::UTF_8
+      copies = library.index.select 'SELECT * FROM issues WHERE fingerprint = ?', [text]
+      found  = Resolver.new(library.index, library:).first_reachable copies
       raise Error, "No issue #{fingerprint}" if found.nil?
 
       found

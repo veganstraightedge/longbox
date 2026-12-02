@@ -58,7 +58,7 @@ module Longbox
     # Writes a List as a .cbl file: each issue it can find, with its series, number, volume year,
     # year and database ids
     def export list, path
-      resolver = Resolver.new library.index
+      resolver = Resolver.new(library.index, library:)
       issues   = list.items.filter_map { resolver.issue it }
 
       File.write path, document_for(list.name, issues)
@@ -83,7 +83,7 @@ module Longbox
     end
 
     def find book
-      by_id = Resolver.new(library.index).issue Reference.new(**book.ids) unless book.ids.empty?
+      by_id = Resolver.new(library.index, library:).issue Reference.new(**book.ids) unless book.ids.empty?
       by_id || by_series_and_number(book)
     end
 

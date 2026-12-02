@@ -92,7 +92,7 @@ module Longbox
       list = ReadingLists.new(library:).find slug
       return nil if list.nil?
 
-      resolver = Resolver.new library.index
+      resolver = Resolver.new(library.index, library:)
       issues   = list.items.filter_map { resolver.issue it }
 
       acquisition_feed title: list.name, path: "/lists/#{escape list.slug}", issues:, page:
@@ -186,7 +186,7 @@ module Longbox
     def read_filtered issues
       return issues if read.nil?
 
-      resolver = Resolver.new library.index
+      resolver = Resolver.new(library.index, library:)
       read_ids = progress.read_references.filter_map { resolver.issue(it)&.id }
 
       issues.select { read_ids.include?(it.id) == (read == 'yes') }
