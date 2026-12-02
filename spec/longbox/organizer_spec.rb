@@ -35,6 +35,15 @@ RSpec.describe Longbox::Organizer do
       expect(favorites['items'].map { it['path'] }).to eq ['Inbox/Paper Girls (2015)/Paper Girls 001 (2015).cbz']
     end
 
+    it "keeps the file's extension as written" do
+      # File.rename, since FileUtils.mv refuses a change of case alone on a case-insensitive volume
+      File.rename File.join(library.path, 'Inbox/Paper Girls 001 (2015).cbz'),
+                  File.join(library.path, 'Inbox/Paper Girls 001 (2015).CBZ')
+      Longbox::Scanner.new(library:).scan
+
+      expect(moves.map(&:last)).to include 'Inbox/Paper Girls (2015)/Paper Girls 001 (2015).CBZ'
+    end
+
     it 'leaves organized files alone' do
       moves
 

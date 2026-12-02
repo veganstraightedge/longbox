@@ -50,7 +50,7 @@ module Longbox
       publisher = publisher_names.canonical(issue.publisher) ||
                   publisher_learner.publisher(series_folder: series_folder(issue), file_name: issue.file_name)
       named     = issue.with publisher: publisher
-      file_name = "#{ComicInfo::FilenameTemplate.new(template).filename(named)}.#{issue.format}"
+      file_name = "#{ComicInfo::FilenameTemplate.new(template).filename(named)}#{File.extname issue.path}"
       folder    = series_folder named
 
       if publisher
