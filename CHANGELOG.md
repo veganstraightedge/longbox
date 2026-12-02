@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Longbox::PublisherNames#canonical`: a publisher's canonical name, through the library's `publishers` and `publisher_aliases`
 - `Longbox::Organizer#organize`: moves each indexed issue to `Publishers/<Publisher>/<Series folder>/<file name>` in the publishers root (or `Inbox/<Series folder>/` with no publisher), with the file name from `filename_template`, the series folder named for the year of the series' first issue, and the publisher canonicalized. Skips issues with no series and destinations that exist, queues moves into unreachable roots, removes folders it empties, and with `dry_run:` only plans the moves
 - An applied pending edit then organizes the issue for its new details
+- `Longbox::InboxCleaner#clean`: cleans the names of the comics in `Inbox/` with comicinfo's `FilenameCleaner` and the library's rules, skipping names that are taken or that several files would get; `dry_run:` only plans the renames
 - A library from Longbox's scripts, with a `sync_destination`, reads as two content roots: `main` (the library folder, with `Inbox/`) and `archive` (the destination, with `Publishers/`)
 
 ## [0.1.0] - 2026-01-14
