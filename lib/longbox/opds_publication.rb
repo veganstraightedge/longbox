@@ -29,7 +29,8 @@ module Longbox
       )
     end
 
-    def href(path) = "#{OPDSCatalog::ISSUES}/#{issue.id}#{path}"
+    # Addressed by fingerprint, which lasts through rebuilding the index, unlike its index id
+    def href(path) = "#{OPDSCatalog::ISSUES}/#{issue.fingerprint}#{path}"
 
     private
 

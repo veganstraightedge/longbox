@@ -10,7 +10,7 @@ module Longbox
   #   /opds/lists                /opds/lists/<slug>
   #   /opds/recent               /opds/search?q=QUERY (/opds/v2/search?query=QUERY)
   #   /opds/opensearch.xml
-  #   /opds/issues/<id>/file     /opds/issues/<id>/cover   /opds/issues/<id>/pages/<n>?width=<max width>
+  #   /opds/issues/<fingerprint>/file   /cover   /pages/<n>?width=<max width>
   #
   # Acquisition feeds take ?page=N. With a user and password, every request needs HTTP Basic auth.
   class OPDSServer
@@ -52,9 +52,9 @@ module Longbox
       case path
       when '', '/'                             then redirect OPDSCatalog::ATOM_PREFIX
       when '/opds/opensearch.xml'              then open_search
-      when %r{\A/opds/issues/(\d+)/file\z}     then file Regexp.last_match(1)
-      when %r{\A/opds/issues/(\d+)/cover\z}    then cover Regexp.last_match(1)
-      when %r{\A/opds/issues/(\d+)/pages/(\d+)\z}
+      when %r{\A/opds/issues/(\h{64})/file\z}  then file Regexp.last_match(1)
+      when %r{\A/opds/issues/(\h{64})/cover\z} then cover Regexp.last_match(1)
+      when %r{\A/opds/issues/(\h{64})/pages/(\d+)\z}
         page Regexp.last_match(1), Regexp.last_match(2), width: request.params['width']
       when %r{\A/opds/v2(/.*)?\z}              then feed request, :json, Regexp.last_match(1).to_s
       when %r{\A/opds(/.*)?\z}                 then feed request, :atom, Regexp.last_match(1).to_s
@@ -108,9 +108,14 @@ module Longbox
       [200, { 'content-type' => OPDS::MediaType::OPEN_SEARCH_DESCRIPTION }, [description.to_xml]]
     end
 
-    def issue id
-      found = library.index.select('SELECT * FROM issues WHERE id = ?', [id.to_i]).first
-      raise Error, "No issue #{id}" if found.nil?
+    # The issue with this fingerprint. Files with the same fingerprint are the same comic, so the
+    # first by root and path stands for them all.
+    def issue fingerprint
+      sql   = 'SELECT * FROM issues WHERE fingerprint = ? ORDER BY root, path LIMIT 1'
+      # A request path is binary, and SQLite binds a binary string as a BLOB, which no TEXT equals
+      text  = fingerprint.downcase.encode Encoding::UTF_8
+      found = library.index.select(sql, [text]).first
+      raise Error, "No issue #{fingerprint}" if found.nil?
 
       found
     end

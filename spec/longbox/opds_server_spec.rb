@@ -124,6 +124,17 @@ RSpec.describe Longbox::OPDSServer do
   describe 'a publication' do
     let(:publication) { atom('/opds/publishers/Image').publications.find { it.title.start_with? 'Saga' } }
 
+    it "is addressed by its file's fingerprint, so its links last through rebuilding the index" do
+      href = publication.acquisition_links.first.href
+      File.delete library.index.path
+      rebuilt = Longbox::Library.new path: library.path, data_home: library.data_home
+      Longbox::Scanner.new(library: rebuilt).scan
+      get href
+
+      expect(href).to eq "/opds/issues/#{saga.fingerprint}/file"
+      expect(last_response.status).to eq 200
+    end
+
     it 'has its details' do
       expect([publication.authors.map(&:name), publication.publisher,
               publication.published]).to eq [['Brian K. Vaughan'], 'Image', '2012']
