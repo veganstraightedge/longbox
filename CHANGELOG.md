@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Scripts (`script/bootstrap`, `setup`, `test`, `cibuild`, `console`, `update`), RuboCop with the performance, rake and RSpec plugins, Ruby 4.0.10 and its CI workflow
 - `doc/library-format.md`: the library format the gem and Longbox.swift share
+- `Longbox::Config`: a library's `_longbox.yml`, with the format's defaults for every key
 
 ## [0.1.0] - 2026-01-14
 

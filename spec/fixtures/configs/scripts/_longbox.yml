@@ -1,0 +1,20 @@
+---
+version: 1
+created: '2025-12-25T22:17:27Z'
+updated: '2026-12-02T01:00:35Z'
+sync_destination: "/Volumes/O1/Longbox"
+last_synced: '2026-12-02T02:11:53Z'
+exceptions:
+- "{Three}"
+publishers:
+- 2000 AD
+- Image
+publisher_aliases:
+  2000 AD:
+  - 2000AD
+  Image:
+  - Image Comics
+tags:
+- "(digital)"
+- "{Three}"
+sort_publishers: true
