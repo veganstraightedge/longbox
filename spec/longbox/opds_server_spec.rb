@@ -106,6 +106,39 @@ RSpec.describe Longbox::OPDSServer do
     end
   end
 
+  describe 'the read facet' do
+    before { Longbox::Progress.new(library:).mark saga, read: true }
+
+    it 'offers all, read and unread on acquisition feeds, with all active' do
+      group = atom('/opds/publishers/Image').facet_groups.first
+
+      expect(group.title).to eq 'Read'
+      expect(group.links.map { [it.title, it.href] }).to eq [
+        ['All', '/opds/publishers/Image'],
+        ['Read', '/opds/publishers/Image?read=yes'],
+        ['Unread', '/opds/publishers/Image?read=no']
+      ]
+      expect(group.active_link.title).to eq 'All'
+    end
+
+    it 'lists only read issues' do
+      feed = atom '/opds/publishers/Image?read=yes'
+
+      expect(feed.publications.map(&:title)).to eq ['Saga #1: Chapter One']
+      expect(feed.facet_groups.first.active_link.title).to eq 'Read'
+    end
+
+    it 'lists only unread issues, in JSON too' do
+      expect(json('/opds/v2/recent?read=no').publications.map(&:title)).not_to include 'Saga #1: Chapter One'
+    end
+
+    it 'keeps the facet when paging' do
+      stub_const 'Longbox::OPDSCatalog::PAGE_SIZE', 1
+
+      expect(atom('/opds/recent?read=no').next_link.href).to eq '/opds/recent?read=no&page=2'
+    end
+  end
+
   describe 'paging' do
     before { stub_const 'Longbox::OPDSCatalog::PAGE_SIZE', 2 }
 

@@ -25,10 +25,14 @@ module Longbox
       '.pdf'  => 'application/pdf'
     }.freeze
 
-    # feed_format is :atom or :json
-    def initialize library:, feed_format:
+    READ_FACETS = [['All', nil], %w[Read yes], %w[Unread no]].freeze
+
+    # feed_format is :atom or :json. read ("yes" or "no") limits acquisition feeds to read or
+    # unread issues, from reading progress.
+    def initialize library:, feed_format:, read: nil
       @library     = library
       @feed_format = feed_format
+      @read        = %w[yes no].include?(read) ? read : nil
     end
 
     def prefix = feed_format == :json ? JSON_PREFIX : ATOM_PREFIX
@@ -114,7 +118,7 @@ module Longbox
 
     private
 
-    attr_reader :library, :feed_format
+    attr_reader :library, :feed_format, :read
 
     def all_issues
       @all_issues ||= Search.new(library:).issues ''
@@ -162,19 +166,41 @@ module Longbox
     end
 
     def acquisition_feed title:, path:, issues:, page:
+      issues    = read_filtered issues
       page      = [page.to_i, 1].max
       last_page = [(issues.size + PAGE_SIZE - 1) / PAGE_SIZE, 1].max
       on_page   = issues.slice((page - 1) * PAGE_SIZE, PAGE_SIZE) || []
-      links     = common_links(path_with_page(path, page), kind: :acquisition) + paging_links(path, page:, last_page:)
+      links     = common_links(path_with(path, read:, page:), kind: :acquisition) + paging_links(path, page:, last_page:)
 
       OPDS::Feed.new title:,
                      identifier:      "urn:longbox:#{library.id}:#{path}",
                      links:,
+                     facet_groups:    [read_facets(path)],
                      publications:    on_page.map { OPDSPublication.new(library:, issue: it, progress:).to_publication },
                      number_of_items: issues.size,
                      items_per_page:  PAGE_SIZE,
                      current_page:    feed_format == :json ? page : nil,
                      start_index:     feed_format == :json ? nil : ((page - 1) * PAGE_SIZE) + 1
+    end
+
+    def read_filtered issues
+      return issues if read.nil?
+
+      resolver = Resolver.new library.index
+      read_ids = progress.read_references.filter_map { resolver.issue(it)&.id }
+
+      issues.select { read_ids.include?(it.id) == (read == 'yes') }
+    end
+
+    def read_facets path
+      links = READ_FACETS.map do |title, value|
+        OPDS::Link.new href:         "#{prefix}#{path_with path, read: value, page: 1}",
+                       title:,
+                       type:         feed_type(:acquisition),
+                       active_facet: value == read
+      end
+
+      OPDS::FacetGroup.new title: 'Read', links:
     end
 
     def paging_links path, page:, last_page:
@@ -189,14 +215,18 @@ module Longbox
     end
 
     def page_link path, rel, number
-      OPDS::Link.new href: "#{prefix}#{path_with_page path, number}", rels: [rel], type: feed_type(:acquisition)
+      OPDS::Link.new href: "#{prefix}#{path_with path, read:, page: number}", rels: [rel], type: feed_type(:acquisition)
     end
 
-    def path_with_page path, number
-      return path if number == 1
+    # The path with the read facet and page number, leaving out the defaults
+    def path_with path, read:, page:
+      parameters = []
+      parameters << "read=#{read}" if read
+      parameters << "page=#{page}" if page > 1
+      return path if parameters.empty?
 
       separator = path.include?('?') ? '&' : '?'
-      "#{path}#{separator}page=#{number}"
+      "#{path}#{separator}#{parameters.join '&'}"
     end
 
     def progress

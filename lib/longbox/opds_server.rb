@@ -64,7 +64,7 @@ module Longbox
     end
 
     def feed request, feed_format, path
-      catalog = OPDSCatalog.new(library:, feed_format:)
+      catalog = OPDSCatalog.new(library:, feed_format:, read: request.params['read'])
       page    = request.params['page'].to_i
       found   = catalog_feed catalog, request, path, page
       return not_found if found.nil?
