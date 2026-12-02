@@ -57,6 +57,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency 'comicbook', '>= 0.5'
   spec.add_dependency 'comicbook_source', '>= 0.1'
   spec.add_dependency 'comicinfo', '>= 2.3'
+  spec.add_dependency 'comicinfo-local', '>= 0.1'
   spec.add_dependency 'sqlite3', '>= 2.10'
   spec.add_dependency 'thor', '>= 1.5'
 end

@@ -45,6 +45,14 @@ RSpec.describe Longbox::Pending do
       expect(pending.entries.map(&:changes)).to eq [{ 'Title' => 'Two', 'Number' => '1' }]
     end
 
+    it 'applies only the entries given' do
+      edit = pending.queue_edit paper_girls, changes: { 'Title' => 'One' }
+      pending.queue_move paper_girls, destination: destination
+
+      expect(pending.apply(only: [edit]).map(&:status)).to eq [:applied]
+      expect(pending.entries.map(&:kind)).to eq ['move']
+    end
+
     it 'applies an edit and then a move of the same issue' do
       pending.queue_edit paper_girls, changes: { 'Title' => 'One' }
       pending.queue_move paper_girls, destination: destination

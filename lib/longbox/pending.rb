@@ -41,9 +41,9 @@ module Longbox
       entry
     end
 
-    # Applies every entry it can, oldest first, and returns a Result for each.
-    def apply
-      entries.map(&:path).map do |path|
+    # Applies every entry it can (or only these), oldest first, and returns a Result for each.
+    def apply only: nil
+      (only || entries).map(&:path).map do |path|
         # Read again, since applying an earlier entry may have changed this one
         entry  = PendingEntry.new(path:)
         result = apply_entry entry

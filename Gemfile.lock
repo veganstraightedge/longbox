@@ -20,6 +20,7 @@ PATH
       comicbook (>= 0.5)
       comicbook_source (>= 0.1)
       comicinfo (>= 2.3)
+      comicinfo-local (>= 0.1)
       sqlite3 (>= 2.10)
       thor (>= 1.5)
 
@@ -32,6 +33,22 @@ GEM
       ruby-vips (>= 2.3)
       rubyzip (>= 3.4.0)
       seven-zip (~> 1.4)
+    comicinfo-comic_vine (0.3.0)
+      comicinfo (>= 2.3)
+      nokogiri (>= 1.19.7)
+    comicinfo-grand_comics_database (0.3.0)
+      comicinfo (>= 2.3)
+      nokogiri (>= 1.19.7)
+    comicinfo-local (0.1.0)
+      comicinfo (>= 2.3)
+      comicinfo-comic_vine (>= 0.3)
+      comicinfo-grand_comics_database (>= 0.3)
+      comicinfo-metron (>= 0.3)
+      ostruct (~> 0.6)
+      stringex (~> 2.8)
+    comicinfo-metron (0.3.0)
+      comicinfo (>= 2.3)
+      nokogiri (>= 1.19.7)
     diff-lcs (1.6.2)
     erb (6.0.7)
     ffi (1.17.4)
@@ -75,6 +92,7 @@ GEM
       racc (~> 1.4)
     nokogiri (1.19.7-x86_64-linux-musl)
       racc (~> 1.4)
+    ostruct (0.6.3)
     parallel (2.3.0)
     parser (3.3.14.0)
       ast (~> 2.4.1)
@@ -163,6 +181,7 @@ GEM
     sqlite3 (2.10.2-x86_64-darwin)
     sqlite3 (2.10.2-x86_64-linux-gnu)
     sqlite3 (2.10.2-x86_64-linux-musl)
+    stringex (2.8.6)
     thor (1.5.0)
     tsort (0.2.0)
     unicode-display_width (3.3.0)
@@ -200,6 +219,10 @@ CHECKSUMS
   comicbook (0.5.0) sha256=0153b0e34b4ba758b312877333d13ef85cde86cd6590e15f43964457dd36a3f3
   comicbook_source (0.1.0)
   comicinfo (2.3.0)
+  comicinfo-comic_vine (0.3.0) sha256=f825530663ff1f129df843f9bd7e81356ec2316c0bc0a08bb96a62c6d7e8e07b
+  comicinfo-grand_comics_database (0.3.0) sha256=410e1c8348eab52eb82239c967dc915a49f483c2330ec9ff0582b3863140b0e5
+  comicinfo-local (0.1.0) sha256=d85414668aaf06c608abe437b537abafe4158c202b721cf5e05db54e6e5fd886
+  comicinfo-metron (0.3.0) sha256=d8e24eab00bb34749559cea45e483f2c424e27ffedb94e286b46ce8a106e75b8
   diff-lcs (1.6.2) sha256=9ae0d2cba7d4df3075fe8cd8602a8604993efc0dfa934cff568969efb1909962
   erb (6.0.7) sha256=c5ca6dc25b0ef974a44dc8f59fe847577122483b1968a38dec305c60bf91ee92
   ffi (1.17.4) sha256=bcd1642e06f0d16fc9e09ac6d49c3a7298b9789bcb58127302f934e437d60acf
@@ -230,6 +253,7 @@ CHECKSUMS
   nokogiri (1.19.7-x86_64-darwin) sha256=508e81e8c5f84aaa240dce981bf1c43faae60808726f0ce7024ee92effc5cafe
   nokogiri (1.19.7-x86_64-linux-gnu) sha256=25865ccb462f714e712fdf8906fde07849cb6704a808e3d629d75baa5af5dd3b
   nokogiri (1.19.7-x86_64-linux-musl) sha256=464d1f3dfb0d53cf54c0c6a7e23e8e91cf68ec3cafc2b27dc4a7682f2d9bf546
+  ostruct (0.6.3) sha256=95a2ed4a4bd1d190784e666b47b2d3f078e4a9efda2fccf18f84ddc6538ed912
   parallel (2.3.0) sha256=f75a3e904101ce6a1ccb6b8dc800cbafd42166d83330192438dcf29395167a6f
   parser (3.3.14.0) sha256=62f8f76af7b919425ee2d811880e9dcb8011ab40bfd59970dfb583141697e58f
   pp (0.6.4) sha256=dfcb0fce700c41456265922884f9fe195d7fbb0674a3578e6c0f69588e82b570
@@ -275,6 +299,7 @@ CHECKSUMS
   sqlite3 (2.10.2-x86_64-darwin) sha256=fd2c67b49d313031af112e172c83ab321681a2b4996bf882eefac50be7bea08f
   sqlite3 (2.10.2-x86_64-linux-gnu) sha256=ca92731ab464df9cae503fa1a439a549e2724f6953c8c05a7769b59366e38f15
   sqlite3 (2.10.2-x86_64-linux-musl) sha256=b9f8fc62f3e0eb8966b41de251b492b4c8e9d1b23559beb6e150ad7f8d590941
+  stringex (2.8.6) sha256=c7b382d2b2a47a1e1646f256df201c48d487d6296fbb289d76802f67f5e929c4
   thor (1.5.0) sha256=e3a9e55fe857e44859ce104a84675ab6e8cd59c650a49106a05f55f136425e73
   tsort (0.2.0) sha256=9650a793f6859a43b6641671278f79cfead60ac714148aabe4e3f0060480089f
   unicode-display_width (3.3.0) sha256=4b7aa66a4b11db50f6f7e98411215cd0dd10eaecb665d36eec5bcacb3fa0b613
