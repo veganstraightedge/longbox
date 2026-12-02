@@ -1,3 +1,4 @@
+require 'erb'
 require 'opds/feed'
 
 module Longbox
@@ -63,7 +64,8 @@ module Longbox
     def links
       return [] unless reachable?
 
-      file_link = OPDS::Link.new href:  href('/file'),
+      # Ends in the file name, so a client names its download after it
+      file_link = OPDS::Link.new href:  href("/file/#{ERB::Util.url_encode issue.file_name}"),
                                  rels:  [OPDS::Relation::OPEN_ACCESS],
                                  type:  OPDSCatalog::MEDIA_TYPES.fetch(File.extname(issue.path).downcase,
                                                                        'application/octet-stream'),

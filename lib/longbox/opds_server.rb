@@ -10,7 +10,7 @@ module Longbox
   #   /opds/lists                /opds/lists/<slug>
   #   /opds/recent               /opds/search?q=QUERY (/opds/v2/search?query=QUERY)
   #   /opds/opensearch.xml
-  #   /opds/issues/<fingerprint>/file   /cover   /pages/<n>?width=<max width>
+  #   /opds/issues/<fingerprint>/file/<file name>   /cover   /pages/<n>?width=<max width>
   #
   # Acquisition feeds take ?page=N. With a user and password, every request needs HTTP Basic auth.
   class OPDSServer
@@ -52,7 +52,7 @@ module Longbox
       case path
       when '', '/'                             then redirect OPDSCatalog::ATOM_PREFIX
       when '/opds/opensearch.xml'              then open_search
-      when %r{\A/opds/issues/(\h{64})/file\z}  then file Regexp.last_match(1)
+      when %r{\A/opds/issues/(\h{64})/file(/[^/]+)?\z} then file Regexp.last_match(1)
       when %r{\A/opds/issues/(\h{64})/cover\z} then cover Regexp.last_match(1)
       when %r{\A/opds/issues/(\h{64})/pages/(\d+)\z}
         page Regexp.last_match(1), Regexp.last_match(2), width: request.params['width'], record: request.get?

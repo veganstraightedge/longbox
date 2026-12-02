@@ -164,7 +164,7 @@ RSpec.describe Longbox::OPDSServer do
       Longbox::Scanner.new(library: rebuilt).scan
       get href
 
-      expect(href).to eq "/opds/issues/#{saga.fingerprint}/file"
+      expect(href).to eq "/opds/issues/#{saga.fingerprint}/file/Saga%20v01%20001%20%282012%29.cbz"
       expect(last_response.status).to eq 200
     end
 
