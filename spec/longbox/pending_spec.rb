@@ -116,6 +116,15 @@ RSpec.describe Longbox::Pending do
       expect(library.index.find(root: 'archive', path: saga.path).title).to eq 'The Beginning'
     end
 
+    it 'then moves the comic where its new details belong' do
+      pending.queue_edit saga, changes: { 'Series' => 'Saga Deluxe' }
+      pending.apply
+
+      moved = 'Publishers/Image/Saga Deluxe v01 (2012)/Saga Deluxe v01 001 (2012).cbz'
+      expect(File.exist?(File.join(folder, 'drive', moved))).to be true
+      expect(library.index.find(root: 'archive', path: moved).series).to eq 'Saga Deluxe'
+    end
+
     it 'keeps a conflict when the comic is missing' do
       pending.queue_edit saga, changes: { 'Title' => 'The Beginning' }
       File.delete File.join(folder, 'drive', saga.path)

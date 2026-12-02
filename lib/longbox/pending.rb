@@ -7,7 +7,8 @@ module Longbox
   # There's one entry per issue and kind: queueing another edit merges its changes in, and
   # another move replaces the destination. Entries are applied oldest first, once their roots
   # are reachable. An entry whose file changed since it was queued (its fingerprint no longer
-  # matches) is a conflict: it's kept and reported, never applied.
+  # matches) is a conflict: it's kept and reported, never applied. Once an edit is written, the
+  # issue is organized for its new details when the library is kept organized.
   class Pending
     FOLDER = 'pending'.freeze
 
@@ -108,7 +109,8 @@ module Longbox
     def apply_edit entry, issue, root
       writer = ComicInfoWriter.new path: root.absolute(issue.path), originals: library.originals_folder
       edited = writer.write ComicInfoEdit.new(entry.changes)
-      reindex issue, root:, path: root.relative(edited)
+      update = reindex issue, root:, path: root.relative(edited)
+      Organizer.new(library:).organize(issues: [update]) if library.config.organize?
 
       Result.new(entry:, status: :applied, message: "Edited #{edited}")
     end
@@ -126,6 +128,8 @@ module Longbox
         later.reference = updated.reference
         later.save
       end
+
+      updated
     end
 
     def waiting entry, root
